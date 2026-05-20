@@ -17,19 +17,27 @@ except FileNotFoundError:
     exit()
 
 # ==========================================
-# 更新功能：计算并打印所有被试 mean 值的均值
+# 更新功能：计算并打印各个参数群体 mean 值的 20%, 50%, 80% 分位数
 # ==========================================
-print("\n" + "="*45)
-print("各个参数在所有被试中的平均值 (Mean of means)：")
-print("="*45)
+print("\n" + "="*60)
+print("各个参数群体 mean 值的分布特征 (分位数)：")
+print("="*60)
 
-# 按照参数名 ('index') 分组，取出 'mean' 列，并计算均值
-average_of_means = df.groupby('index')['mean'].mean()
+# 按照参数名分组，计算 mean 列的 0.2, 0.5, 0.8 分位数，并展开成表格形式
+quantiles_df = df.groupby('index')['mean'].quantile([0.2, 0.5, 0.8]).unstack()
 
-# 打印结果，保留四位小数
-for param, avg_val in average_of_means.items():
-    print(f"{param:<16}: {avg_val:.4f}")
-print("="*45 + "\n")
+# 打印表头
+print(f"{'Parameter':<18} | {'20% Quantile':<12} | {'50% (Median)':<12} | {'80% Quantile':<12}")
+print("-" * 60)
+
+# 遍历打印每个参数的具体数值，保留四位小数
+for param in quantiles_df.index:
+    q20 = quantiles_df.loc[param, 0.2]
+    q50 = quantiles_df.loc[param, 0.5]
+    q80 = quantiles_df.loc[param, 0.8]
+    print(f"{param:<18} | {q20:<12.4f} | {q50:<12.4f} | {q80:<12.4f}")
+print("="*60 + "\n")
+
 
 # ==========================================
 # 剔除不需要画图的参数 'rate_stop_trial'
@@ -79,3 +87,24 @@ plt.savefig(save_path, dpi=300, bbox_inches='tight')
 plt.close()
 
 print(f"图片已成功保存至: {save_path}")
+
+
+# ============================================================
+# 各个参数群体 mean 值的分布特征 (分位数)：
+# ============================================================
+# Parameter          | 20% Quantile | 50% (Median) | 80% Quantile
+# ------------------------------------------------------------
+# cost_go_error      | 8.0630       | 12.7641      | 17.9127     
+# cost_go_missing    | 1.9914       | 2.5144       | 3.5347      
+# cost_stop_error    | 10.7314      | 15.4010      | 22.8246     
+# cost_time          | 0.1226       | 0.1728       | 0.2259      
+# inv_temp           | 50.4067      | 55.7647      | 59.9311     
+# q_d                | 0.6399       | 0.6791       | 0.7451      
+# q_d_n              | 0.1229       | 0.2199       | 0.3788      
+# q_s                | 0.7137       | 0.7528       | 0.8126      
+# q_s_n              | 0.1302       | 0.2221       | 0.3258      
+# rate_stop_trial    | 0.1667       | 0.1667       | 0.1667      
+# tau                | 6.5454       | 9.6790       | 13.9306     
+# ============================================================
+
+
