@@ -6,21 +6,21 @@
     \caption{\textbf{POMDP model specification and parameter priors}}
     \label{tab:model_variants}
     \makebox[\textwidth][c]{%
-    \begin{tabular}{l l c c c c c c }
+    \begin{tabular}{l l c c c c c c c c c }
         \toprule
-        \textbf{Parameter} & \textbf{Prior Range} & \textbf{M8.1} & \textbf{M8.2} & \textbf{M8.3} & \textbf{M8.4} & \textbf{M8.5} & \textbf{M10.1} \\
+        \textbf{Parameter} & \textbf{Prior Range} & \textbf{M7.1} & \textbf{M7.2} & \textbf{M7.3} & \textbf{M8.1} & \textbf{M8.2} & \textbf{M8.3} & \textbf{M8.4} & \textbf{M8.5} & \textbf{M10.1} \\
         \midrule
-        Go null ($\gonull$) & $[0, 1]$ & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark \\
-        Go precision ($\godirr$) & $[0.5, 1]$ & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark \\
-        Stop null ($\stnull$) & $[0, 1]$ & 0.22 & 0.13 & 0.32 & 0.22 & 0.22 & \checkmark \\
-        Stop precision ($\stdirr$) & $[0.5, 1]$ & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark \\
-        Go error cost ($c_{\text{ge}}$) & $[1, 50]$ & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark \\
-        Go missing cost ($c_{\text{gm}}$) & $[1, 50]$ & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark \\
-        Stop error cost ($c_{\text{se}}$) & $[1, 50]$ & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark \\
-        Time cost ($c_t$) & $[0.01, 0.5]$ & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark \\
-        Inverse temperature ($\varphi$) & $[10, 100]$ & 55.76 & 55.76 & 55.76 & 50.41 & 59.93 & \checkmark \\
-        Non-decision time ($\tau$) & $[4, 16]$ & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark \\
-        Stop prior ($\tilde{r}^{\nu}$) & Fixed & $1/6$ & $1/6$ & $1/6$ & $1/6$ & $1/6$ & $1/6$ \\
+        Go null ($\gonull$) & $[0, 1]$ & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark \\
+        Go precision ($\godirr$) & $[0.5, 1]$ & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark \\
+        Stop null ($\stnull$) & $[0, 1]$ & 0.22 & 0.22 & 0.22 & 0.22 & 0.13 & 0.32 & 0.22 & 0.22 & \checkmark \\
+        Stop precision ($\stdirr$) & $[0.5, 1]$ & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark \\
+        Go error cost ($c_{\text{ge}}$) & $[1, 50]$ & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark \\
+        Go missing cost ($c_{\text{gm}}$) & $[1, 50]$ & 1.9914 & 2.5144 & 3.5347 & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark \\
+        Stop error cost ($c_{\text{se}}$) & $[1, 50]$ & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark \\
+        Time cost ($c_t$) & $[0.01, 0.5]$ & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark \\
+        Inverse temperature ($\varphi$) & $[10, 100]$ & 59.93 & 59.93 & 59.93 & 55.76 & 55.76 & 55.76 & 50.41 & 59.93 & \checkmark \\
+        Non-decision time ($\tau$) & $[4, 16]$ & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark \\
+        Stop prior ($\tilde{r}^{\nu}$) & Fixed & $1/6$ & $1/6$ & $1/6$ & $1/6$ & $1/6$ & $1/6$ & $1/6$ & $1/6$ & $1/6$ \\
         \bottomrule
     \end{tabular}%
     }
