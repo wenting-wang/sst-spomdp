@@ -205,27 +205,28 @@ def generate_latex_tables():
     df['ranges_dict'] = df['PARAM_RANGES'].apply(parse_dict_string)
     df['fixed_dict'] = df['FIXED_PARAMS'].apply(parse_dict_string)
     
-    df['p_count'] = df['model_name'].apply(lambda x: int(m.group(1)) if (m := re.search(r'(\d+)p', str(x))) else 99)
+    # Sort Logic: Descending p_count (10 -> 8 -> 6), Ascending v_num (1 -> 2 -> 3)
+    df['p_count'] = df['model_name'].apply(lambda x: int(m.group(1)) if (m := re.search(r'(\d+)p', str(x))) else -1)
     df['v_num'] = df['model_name'].apply(lambda x: int(m.group(1)) if (m := re.search(r'v(\d+)', str(x))) else 99)
-    df = df.sort_values(by=['p_count', 'v_num']).reset_index(drop=True)
+    df = df.sort_values(by=['p_count', 'v_num'], ascending=[False, True]).reset_index(drop=True)
     
-    df['display_name'] = df.apply(lambda r: f"M{r['p_count']}.{r['v_num']}" if r['p_count']!=99 else r['model_name'], axis=1)
+    df['display_name'] = df.apply(lambda r: f"M{r['p_count']}.{r['v_num']}" if r['p_count']!=-1 else r['model_name'], axis=1)
     
     # ---------------------------------------------------------
-    # TABLE 1: Model Specs (Single Block)
+    # TABLE 1: Model Specs (Symbols Only in Headers)
     # ---------------------------------------------------------
     param_info = {
-        'q_d_n': {'label': r'Go null ($\gonull$)', 'main_tuple': (0.0, 1.0)},
-        'q_d': {'label': r'Go precision ($\godirr$)', 'main_tuple': (0.5, 1.0)},
-        'q_s_n': {'label': r'Stop null ($\stnull$)', 'main_tuple': (0.0, 1.0)},
-        'q_s': {'label': r'Stop precision ($\stdirr$)', 'main_tuple': (0.5, 1.0)},
-        'cost_go_error': {'label': r'Go error cost ($c_{\text{ge}}$)', 'main_tuple': (1.0, 50.0)},
-        'cost_go_missing': {'label': r'Go missing cost ($c_{\text{gm}}$)', 'main_tuple': (1.0, 50.0)},
-        'cost_stop_error': {'label': r'Stop error cost ($c_{\text{se}}$)', 'main_tuple': (1.0, 50.0)},
-        'cost_time': {'label': r'Time cost ($c_t$)', 'main_tuple': (0.01, 0.5)},
-        'inv_temp': {'label': r'Inverse temperature ($\varphi$)', 'main_tuple': (10.0, 100.0)},
-        'tau': {'label': r'Non-decision time ($\tau$)', 'main_tuple': (4, 16)},
-        'rate_stop_trial': {'label': r'Stop prior ($\tilde{r}^{\nu}$)', 'main_tuple': None}
+        'q_d_n': {'label': r"$\chi'$", 'main_tuple': (0.0, 1.0)},
+        'q_d': {'label': r"$\godirr$", 'main_tuple': (0.5, 1.0)},
+        'q_s_n': {'label': r"$\stnull$", 'main_tuple': (0.0, 1.0)},
+        'q_s': {'label': r"$\stdirr$", 'main_tuple': (0.5, 1.0)},
+        'cost_go_error': {'label': r"$c_{\text{ge}}$", 'main_tuple': (1.0, 50.0)},
+        'cost_go_missing': {'label': r"$c_{\text{gm}}$", 'main_tuple': (1.0, 50.0)},
+        'cost_stop_error': {'label': r"$c_{\text{se}}$", 'main_tuple': (1.0, 50.0)},
+        'cost_time': {'label': r"$c_t$", 'main_tuple': (0.01, 0.5)},
+        'inv_temp': {'label': r"$\varphi$", 'main_tuple': (10.0, 100.0)},
+        'tau': {'label': r"$\tau$", 'main_tuple': (4, 16)},
+        'rate_stop_trial': {'label': r"$\tilde{r}^{\nu}$", 'main_tuple': None}
     }
     
     t1 = []
@@ -237,44 +238,50 @@ def generate_latex_tables():
     t1.append(r"    \caption{\textbf{POMDP model specification and parameter priors}}")
     t1.append(r"    \label{tab:model_variants}")
     
-    # Generate columns based on the total number of models in df
-    col_format = "l l " + "c " * len(df)
+    col_format = "l " + "c " * len(param_info)
     t1.append(r"    \makebox[\textwidth][c]{%") 
     t1.append(f"    \\begin{{tabular}}{{{col_format}}}")
     t1.append(r"        \toprule")
     
-    model_headers = [f"\\textbf{{{escape_latex(row['display_name'])}}}" for _, row in df.iterrows()]
-    t1.append(r"        \textbf{Parameter} & \textbf{Prior Range} & " + " & ".join(model_headers) + r" \\")
+    param_headers = [info['label'] for p_key, info in param_info.items()]
+    t1.append(r"        \textbf{Model} & " + " & ".join(param_headers) + r" \\")
     t1.append(r"        \midrule")
     
+    prior_row = [r"\textbf{Prior Range}"]
     for p_key, info in param_info.items():
         main_tup = info['main_tuple']
         range_str = f"$[{format_num(main_tup[0])}, {format_num(main_tup[1])}]$" if main_tup else "Fixed"
-        row_str = f"        {info['label']} & {range_str}"
+        prior_row.append(range_str)
+    t1.append("        " + " & ".join(prior_row) + r" \\")
+    t1.append(r"        \midrule")
+    
+    for _, row in df.iterrows():
+        safe_name = escape_latex(row['display_name'])
+        model_row = [f"\\textbf{{{safe_name}}}"]
+        ranges = row['ranges_dict']
+        fixed = row['fixed_dict']
         
-        for _, row in df.iterrows():
-            ranges = row['ranges_dict']
-            fixed = row['fixed_dict']
-            
+        for p_key, info in param_info.items():
+            main_tup = info['main_tuple']
             if p_key in ranges:
                 val = ranges[p_key]
                 if isinstance(val, tuple) and len(val) == 2 and main_tup is not None:
                     if abs(float(val[0]) - main_tup[0]) > 1e-5 or abs(float(val[1]) - main_tup[1]) > 1e-5:
-                        row_str += f" & $[{format_num(val[0])}, {format_num(val[1])}]$"
+                        model_row.append(f"$[{format_num(val[0])}, {format_num(val[1])}]$")
                     else:
-                        row_str += r" & \checkmark"
+                        model_row.append(r"\checkmark")
                 else:
-                    row_str += r" & \checkmark"
+                    model_row.append(r"\checkmark")
             elif p_key in fixed:
                 val = fixed[p_key]
                 if isinstance(val, float) and abs(val - 1.0/6.0) < 1e-4:
-                    row_str += r" & $1/6$"
+                    model_row.append(r"$1/6$")
                 else:
-                    row_str += f" & {format_num(val)}"
+                    model_row.append(format_num(val))
             else:
-                row_str += r" & ---"
-        row_str += r" \\"
-        t1.append(row_str)
+                model_row.append("---")
+                
+        t1.append("        " + " & ".join(model_row) + r" \\")
         
     t1.append(r"        \bottomrule")
     t1.append(r"    \end{tabular}%")
@@ -285,10 +292,8 @@ def generate_latex_tables():
         f.write("\n".join(t1))
 
     # ---------------------------------------------------------
-    # TABLE 2: PPC
+    # TABLE 2: PPC (Sorted by Specs, No Bolding)
     # ---------------------------------------------------------
-    df_sorted_ppc = df.sort_values(by='total_distance', ascending=True).reset_index(drop=True)
-    
     t2 = []
     t2.append(r"\begin{table}[H]")
     t2.append(r"    \centering")
@@ -309,11 +314,12 @@ def generate_latex_tables():
                 'dis_ws_rt_gs', 'dis_ws_rt_ge', 'dis_ws_rt_se', 
                 'dis_ks_rt_gs', 'dis_ks_rt_se', 'total_distance']
                 
-    for _, row in df_sorted_ppc.iterrows():
+    for _, row in df.iterrows():
         safe_name = escape_latex(row['display_name'])
         row_str = f"        {safe_name}"
         for col in ppc_cols:
-            row_str += f" & {format_num(row[col])}"
+            val = row.get(col, pd.NA)
+            row_str += f" & {format_num(val)}"
         row_str += r" \\"
         t2.append(row_str)
         
@@ -326,7 +332,7 @@ def generate_latex_tables():
         f.write("\n".join(t2))
 
     # ---------------------------------------------------------
-    # TABLE 3: Parameter Recovery
+    # TABLE 3: Parameter Recovery (Sorted by Specs)
     # ---------------------------------------------------------
     t3 = []
     t3.append(r"\begin{table}[H]")
@@ -339,7 +345,7 @@ def generate_latex_tables():
     t3.append(r"    \makebox[\textwidth][c]{%")
     t3.append(r"    \begin{tabular}{l cccccccccc c}")
     t3.append(r"        \toprule")
-    t3.append(r"        \textbf{Model} & $\godirr$ & $\stdirr$ & $\tau$ & $c_{\text{se}}$ & $c_t$ & $c_{\text{ge}}$ & $c_{\text{gm}}$ & $\gonull$ & $\stnull$ & $\varphi$ & \textbf{Valid} \\")
+    t3.append(r"        \textbf{Model} & $\godirr$ & $\stdirr$ & $\tau$ & $c_{\text{se}}$ & $c_t$ & $c_{\text{ge}}$ & $c_{\text{gm}}$ & $\chi'$ & $\stnull$ & $\varphi$ & \textbf{Valid} \\")
     t3.append(r"        \midrule")
     
     rec_cols = ['q_d_r', 'q_s_r', 'tau_r', 'cost_stop_error_r', 'cost_time_r', 
@@ -378,14 +384,14 @@ def generate_latex_tables():
         f.write("\n".join(t3))
 
     # ---------------------------------------------------------
-    # TABLE 4: Out-of-Sample PPC
+    # TABLE 4: Out-of-Sample PPC (Sorted by Specs, No Bolding)
     # ---------------------------------------------------------
     if not df_cv.empty:
-        df_cv['p_count'] = df_cv['model_name'].apply(lambda x: int(m.group(1)) if (m := re.search(r'(\d+)p', str(x))) else 99)
+        df_cv['p_count'] = df_cv['model_name'].apply(lambda x: int(m.group(1)) if (m := re.search(r'(\d+)p', str(x))) else -1)
         df_cv['v_num'] = df_cv['model_name'].apply(lambda x: int(m.group(1)) if (m := re.search(r'v(\d+)', str(x))) else 99)
-        df_cv['display_name'] = df_cv.apply(lambda r: f"M{r['p_count']}.{r['v_num']}" if r['p_count']!=99 else r['model_name'], axis=1)
+        df_cv['display_name'] = df_cv.apply(lambda r: f"M{r['p_count']}.{r['v_num']}" if r['p_count']!=-1 else r['model_name'], axis=1)
         
-        df_sorted_cv = df_cv.sort_values(by='total_distance', ascending=True).reset_index(drop=True)
+        df_sorted_cv = df_cv.sort_values(by=['p_count', 'v_num'], ascending=[False, True]).reset_index(drop=True)
         
         t4 = []
         t4.append(r"\begin{table}[H]")
@@ -407,7 +413,8 @@ def generate_latex_tables():
             safe_name = escape_latex(row['display_name'])
             row_str = f"        {safe_name}"
             for col in ppc_cols:
-                row_str += f" & {format_num(row.get(col, pd.NA))}"
+                val = row.get(col, pd.NA)
+                row_str += f" & {format_num(val)}"
             row_str += r" \\"
             t4.append(row_str)
             
