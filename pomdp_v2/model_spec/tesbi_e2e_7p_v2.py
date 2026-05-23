@@ -71,7 +71,7 @@ PARAM_ORDER = LINEAR_PARAMS + LOG_PARAMS
 FIXED_PARAMS = {
     "inv_temp": 59.93,
     "q_s_n": 0.22,
-    "cost_go_missing": 2.5144,
+    "cost_go_missing": 2.2451,
     "rate_stop_trial": 1.0 / 6.0
 }
 
