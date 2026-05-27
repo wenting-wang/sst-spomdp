@@ -178,7 +178,7 @@ if __name__ == "__main__":
 # (6) Complete Session                   | 252          | 2.2%
 # (7) Missing Raw Data                   | 1299         | 11.3%
 # (8) RT < 200ms Check (Found Files)     | 3058         | 26.6%
-# (9) Go Misses > 10%                    | 1443         | 12.5%
+# (9) Go Missing > 10%                    | 1443         | 12.5%
 # (10) Go Errors > 10%                   | 307          | 2.7%
 # (11) Incomplete Demographic/Clinical   | 136          | 1.2%
 # ---------------------------------------------------------------------------

@@ -17,7 +17,9 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 # Inputs: Replace with your actual dataset filename 
 # Expected to have standard behavioral stats + demographic columns
-STATS_CSV = DATA_DIR / "example_clinical_behavior.csv"
+# STATS_CSV = DATA_DIR / "example_clinical_behavior.csv"
+STATS_CSV = DATA_DIR / "clinical_behavior.csv"
+
 
 # Output
 OUTPUT_TEX = OUT_DIR / "tab_lm_behavior.tex"

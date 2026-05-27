@@ -20,7 +20,9 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 # Input: Replace with your actual dataset filename
 # Expected columns: 'year', 'adhd', 'sex', 'iq', 'adhd_med_flag'
-DATA_CSV = DATA_DIR / "example_clinical_behavior.csv"
+# DATA_CSV = DATA_DIR / "example_clinical_behavior.csv"
+DATA_CSV = DATA_DIR / "clinical_behavior.csv"
+
 
 # Output: LaTeX table file
 OUTPUT_TEX = OUT_DIR / "tab_demo_counts.tex"
