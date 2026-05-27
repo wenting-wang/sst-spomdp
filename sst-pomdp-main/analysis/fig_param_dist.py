@@ -6,6 +6,8 @@ import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 from matplotlib.ticker import MaxNLocator # 新增：用于强制 X 轴显示整数
 import traceback
+import numpy as np
+from scipy.stats import gaussian_kde
 
 # --- Configuration & Paths ---
 
@@ -20,8 +22,8 @@ OUT_DIR = PROJECT_ROOT / "outputs"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 # --- Input Files ---
-PARAMS_CSV = DATA_DIR / "params_posteriors_5p_v1.csv"
-STATS_CSV = Path("/Users/w/sst-hdbm-mac/clinical_behavior.csv")
+PARAMS_CSV = DATA_DIR / "params_posteriors_6p_v3.csv"
+STATS_CSV = DATA_DIR / "clinical_behavior.csv"
 
 # --- Output ---
 OUTPUT_PLOT = OUT_DIR / "fig_param_dist.png"
@@ -29,9 +31,10 @@ OUTPUT_PLOT = OUT_DIR / "fig_param_dist.png"
 PLOT_PARAMS = [
     'q_d',              # Chi
     'cost_stop_error',
-    'tau',              # Non-decision time
+    'cost_time',        # Time Cost 
     'q_s',              # Delta 
-    'cost_time',        # Time Cost
+    'cost_go_error',     # Go Error Cost
+    'tau',              # Non-decision time
 ]
 
 PARAM_DISPLAY_NAMES = {
@@ -40,6 +43,7 @@ PARAM_DISPLAY_NAMES = {
     'cost_stop_error': r"$c_{\mathrm{se}}$ (Stop Error Cost)",
     'cost_time': r"$c_{\mathrm{t}}$ (Time Cost)",
     'tau': r"$\tau$ (Non-decision Time)",
+    'cost_go_error': r"$c_{\mathrm{ge}}$ (Go Error Cost)"
 }
 
 # Plot Colors
@@ -144,9 +148,21 @@ def plot_parameter_distributions(df, params, output_path):
         # --- Calculate Statistics ---
         mean_val = data.mean()
         median_val = data.median()
-        mode_val = data.round(3).mode()
-        mode_val = mode_val[0] if not mode_val.empty else median_val
-
+        mean_val = data.mean()
+        median_val = data.median()
+        
+        if is_discrete:
+            mode_series = data.mode()
+            mode_val = mode_series[0] if not mode_series.empty else median_val
+        else:
+            try:
+                kde = gaussian_kde(data)
+                x_grid = np.linspace(data.min(), data.max(), 1000)
+                kde_y = kde.evaluate(x_grid)
+                mode_val = x_grid[np.argmax(kde_y)]
+            except Exception:
+                mode_val = median_val
+        
         # --- Print to Console ---
         label = PARAM_DISPLAY_NAMES.get(param, param)
         print(f"Variable: {label}")
