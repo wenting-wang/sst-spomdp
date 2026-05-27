@@ -995,40 +995,32 @@ def plot_policy_summary(model, out_dict, selected_timesteps, saveto=None, dpi=30
             if p == 1: return 1.0
             return (p**g) / (p**g + (1-p)**g)
 
-        tick_probs = [0, 0.01, 0.1, 0.5, 1.0]
-        tick_pos = [true_to_visual(p, gamma) for p in tick_probs]
-        tick_labels = ['0', '.01', '.1', '.5', '1']
+
+        tick_labels = ['0', '.33', '.67', '1']
+        tick_pos = [0.0, 0.333, 0.667, 1.0] 
         
         ax_leg.plot(*zip(fwd_rot(0,0), fwd_rot(1,0)), color='black', lw=1, clip_on=False)
         ax_leg.plot(*zip(fwd_rot(0,0), fwd_rot(0,1)), color='black', lw=1, clip_on=False)
         
         base_pad = -0.22
         
-        for p, lbl in zip(tick_pos, tick_labels):
+        for p_vis, lbl in zip(tick_pos, tick_labels):
             # Go Right Axis (Top)
-            tx, ty = fwd_rot(p, 0)
-            dx, dy = fwd_rot(p, -0.04)
+            tx, ty = fwd_rot(p_vis, 0)
+            dx, dy = fwd_rot(p_vis, -0.04)
             ax_leg.plot([tx, dx], [ty, dy], color='black', lw=0.8, clip_on=False)
             
-            p_shift = p
-            if lbl == '.5':   p_shift += 0.07  
-            if lbl == '.01':  p_shift -= 0.07  
-            
-            lx, ly = fwd_rot(p_shift, base_pad)
+            lx, ly = fwd_rot(p_vis, base_pad)
             ax_leg.text(lx, ly, lbl, rotation=0, ha='center', va='center', fontsize=8, fontstretch='ultra-condensed')
             
             # Go Left Axis (Bottom)
-            tx2, ty2 = fwd_rot(0, p)
-            dx2, dy2 = fwd_rot(-0.04, p)
+            tx2, ty2 = fwd_rot(0, p_vis)
+            dx2, dy2 = fwd_rot(-0.04, p_vis)
             ax_leg.plot([tx2, dx2], [ty2, dy2], color='black', lw=0.8, clip_on=False)
             
-            p_shift_2 = p
-            if lbl == '.5':   p_shift_2 += 0.08  
-            if lbl == '.01':  p_shift_2 -= 0.08  
-
-            lx2, ly2 = fwd_rot(base_pad, p_shift_2)
+            lx2, ly2 = fwd_rot(base_pad, p_vis)
             ax_leg.text(lx2, ly2, lbl, rotation=0, ha='center', va='center', fontsize=8, fontstretch='ultra-condensed')
-                
+
         # Placement for outer peripheral text labels
         label_color = "#000000"
         ax_leg.text(0.5, 2, 'Softmax Policy', ha='left', va='bottom', fontsize=10, color=label_color) 
@@ -1274,38 +1266,31 @@ def plot_policy(model, out_dict, outcome_name, saveto=None, dpi=300, gamma=0.3):
             if p == 1: return 1.0
             return (p**g) / (p**g + (1-p)**g)
 
-        tick_probs = [0, 0.01, 0.1, 0.5, 1.0]
-        tick_pos = [true_to_visual(p, gamma) for p in tick_probs]
-        tick_labels = ['0', '.01', '.1', '.5', '1']
+        tick_labels = ['0', '.33', '.67', '1']
+        tick_pos = [0.0, 0.333, 0.667, 1.0] 
         
         ax_leg.plot(*zip(fwd_rot(0,0), fwd_rot(1,0)), color='black', lw=1, clip_on=False)
         ax_leg.plot(*zip(fwd_rot(0,0), fwd_rot(0,1)), color='black', lw=1, clip_on=False)
         
         base_pad = -0.22
         
-        for p, lbl in zip(tick_pos, tick_labels):
-            tx, ty = fwd_rot(p, 0)
-            dx, dy = fwd_rot(p, -0.04)
+        for p_vis, lbl in zip(tick_pos, tick_labels):
+            # Go Right Axis (Top)
+            tx, ty = fwd_rot(p_vis, 0)
+            dx, dy = fwd_rot(p_vis, -0.04)
             ax_leg.plot([tx, dx], [ty, dy], color='black', lw=0.8, clip_on=False)
             
-            p_shift = p
-            if lbl == '.5':   p_shift += 0.07  
-            if lbl == '.01':  p_shift -= 0.07  
-            
-            lx, ly = fwd_rot(p_shift, base_pad)
+            lx, ly = fwd_rot(p_vis, base_pad)
             ax_leg.text(lx, ly, lbl, rotation=0, ha='center', va='center', fontsize=8, fontstretch='ultra-condensed')
             
-            tx2, ty2 = fwd_rot(0, p)
-            dx2, dy2 = fwd_rot(-0.04, p)
+            # Go Left Axis (Bottom)
+            tx2, ty2 = fwd_rot(0, p_vis)
+            dx2, dy2 = fwd_rot(-0.04, p_vis)
             ax_leg.plot([tx2, dx2], [ty2, dy2], color='black', lw=0.8, clip_on=False)
             
-            p_shift_2 = p
-            if lbl == '.5':   p_shift_2 += 0.08  
-            if lbl == '.01':  p_shift_2 -= 0.08  
-
-            lx2, ly2 = fwd_rot(base_pad, p_shift_2)
+            lx2, ly2 = fwd_rot(base_pad, p_vis)
             ax_leg.text(lx2, ly2, lbl, rotation=0, ha='center', va='center', fontsize=8, fontstretch='ultra-condensed')
-                
+       
         label_color = "#000000"
         offset_right = 0.4
         

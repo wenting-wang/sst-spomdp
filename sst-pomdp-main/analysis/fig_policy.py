@@ -23,28 +23,28 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 # Input Files
 # PARAMS_CSV = DATA_DIR / "example_params_posteriors.csv"
-PARAMS_CSV = DATA_DIR / "params_posteriors_5p_v1.csv"
+PARAMS_CSV = DATA_DIR / "params_posteriors_6p_v3.csv"
 
 # Example subject to plot (will fallback to first available if not found)
 # SUBJECT_ID = 'EXAMPLE_SUB_001'
-SUBJECT_ID = 'NDAR_INV1R97KJ7J'
+SUBJECT_ID = 'NDAR_INV4HYKF068'
 
 FIXED_PARAMS = {
+    "inv_temp": 59.93,
+    "q_s_n": 0.22,
     "rate_stop_trial": 1.0 / 6.0,
-    "q_d_n": 0.05,
-    "q_s_n": 0.05,
-    "cost_go_error": 3.0,
-    "cost_go_missing": 1.0,
-    "inv_temp": 20.0
+    "q_d_n": 0.1370,
+    "cost_go_missing": 2.2687
 }
 
 # Params to extract from CSV
 DYNAMIC_PARAMS = [
-    'q_d',
-    'q_s',
-    'tau',
-    'cost_stop_error',
-    'cost_time'
+    "q_d",
+    "q_s",
+    "tau",
+    "cost_stop_error",
+    "cost_go_error",
+    "cost_time"
 ]
 
 # --- Helper Functions ---
@@ -132,16 +132,16 @@ def main():
         print("\nGenerating Plots...")
 
         # 4. Iterate and plot (full time steps for appendix)
-        for outcome_name, (_, code) in outcome_map.items():
-            save_path = OUT_DIR / f"fig_policy_{code}.png"
-            plotting.plot_policy(
-                model=pomdp, 
-                out_dict=all_outcomes,
-                outcome_name=outcome_name,
-                saveto=save_path, 
-                gamma=0.2
-            )
-            print(f"  Saved full policy plot: {save_path.name}")
+        # for outcome_name, (_, code) in outcome_map.items():
+        #     save_path = OUT_DIR / f"fig_policy_{code}.png"
+        #     plotting.plot_policy(
+        #         model=pomdp, 
+        #         out_dict=all_outcomes,
+        #         outcome_name=outcome_name,
+        #         saveto=save_path, 
+        #         gamma=0.2
+        #     )
+        #     print(f"  Saved full policy plot: {save_path.name}")
         
         # 5. Plot summary for selected time steps (main text)
         summary_path = OUT_DIR / "fig_policy_summary.png"
@@ -151,7 +151,7 @@ def main():
             selected_timesteps=[3, 17, 33, 39],
             saveto=summary_path,
             dpi=600,
-            gamma=0.2
+            gamma=0.01
         )
         print(f"  Saved summary policy plot: {summary_path.name}")
         

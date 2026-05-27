@@ -29,30 +29,30 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 # Input Files
 # Points to the example dummy data provided in the repository
 # PARAMS_CSV = DATA_DIR / "example_params_posteriors.csv"
-PARAMS_CSV = DATA_DIR / "params_posteriors_5p_v1.csv"
+PARAMS_CSV = DATA_DIR / "params_posteriors_6p_v3.csv"
 
 # Simulation Settings
 # Use an example subject ID that matches the dummy data
 # SUBJECT_ID = 'EXAMPLE_SUB_001'
-SUBJECT_ID = 'NDAR_INV1R97KJ7J'
+SUBJECT_ID = 'NDAR_INV4HYKF068'
 
 # Fixed parameters (Constants that do not vary by subject)
 FIXED_PARAMS = {
+    "inv_temp": 59.93,
+    "q_s_n": 0.22,
     "rate_stop_trial": 1.0 / 6.0,
-    "q_d_n": 0.05,
-    "q_s_n": 0.05,
-    "cost_go_error": 3.0,
-    "cost_go_missing": 1.0,
-    "inv_temp": 20.0
+    "q_d_n": 0.1370,
+    "cost_go_missing": 2.2687
 }
 
 # Parameters to extract from the CSV
 DYNAMIC_PARAMS = [
-    'q_d',
-    'q_s',
-    'tau',
-    'cost_stop_error',
-    'cost_time'
+    "q_d",
+    "q_s",
+    "tau",
+    "cost_stop_error",
+    "cost_go_error",
+    "cost_time"
 ]
 
 # =============================================================================
@@ -97,6 +97,7 @@ def main():
     # 1. Load Parameters
     try:
         params = get_subject_params(SUBJECT_ID, PARAMS_CSV)
+        print('tau before:', params['tau'])
         # params['tau'] = int(params['tau']) 
         params['tau'] = 0
         print("Parameters loaded successfully:")
