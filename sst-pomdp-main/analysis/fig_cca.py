@@ -20,8 +20,12 @@ repo_root = current_dir.parent
 OUT_DIR = repo_root / 'outputs'
 OUT_DIR.mkdir(parents=True, exist_ok=True) 
 
-EMBED_CSV = repo_root / 'data' / 'example_embeddings.csv'
-STATS_CSV = repo_root / 'data' / 'example_clinical_behavior.csv'
+# EMBED_CSV = repo_root / 'data' / 'example_embeddings.csv'
+# STATS_CSV = repo_root / 'data' / 'example_clinical_behavior.csv'
+
+EMBED_CSV = repo_root / 'data' / 'embeddings_e2e_tesbi_e2e_6p_v3.csv'
+STATS_CSV = repo_root / 'data' / 'clinical_behavior.csv'
+
 
 OUTPUT_PLOT = OUT_DIR / "fig_cca.png"
 
@@ -55,7 +59,7 @@ df_stats['subject_id'] = df_stats['subject_id'].astype(str)
 df = pd.merge(df_emb, df_stats, on=['subject_id', 'year'], how='inner')
 print(f"Data merged. Total subjects: {len(df)}")
 
-emb_cols = [f'emb_{i}' for i in range(64)]
+emb_cols = [f'emb_{i}' for i in range(128)]
 target_stats = [
     'mrt_gs', 'perc_gs', 'perc_gm', 'mrt_ge', 
     'ssrt', 'perc_ss', 'mrt_se',
@@ -142,8 +146,8 @@ axA.set_yticks(np.arange(len(sorted_Y_names)))
 axA.set_yticklabels(sorted_Y_names)
 axA.text(-0.205, 1.03, 'Behavioral Metrics', transform=axA.transAxes, ha='left', va='bottom', fontsize=9, weight='regular')
 
-axA.set_xticks([0, 15, 31, 47, 63])
-axA.set_xticklabels(['1', '16', '32', '48', '64'])
+axA.set_xticks([0, 31, 63, 95, 127])
+axA.set_xticklabels(['1', '32', '64', '96', '128'])
 axA.set_xlabel('Latent Behavioral Embeddings (Sorted)', weight='regular')
 
 cbar = fig.colorbar(cax, ax=axA, orientation='vertical', fraction=0.03, pad=0.02)
@@ -175,8 +179,8 @@ axC.set_xlabel('Latent Behavioral Embeddings (Sorted)', weight='regular')
 axC.spines['top'].set_visible(False)
 axC.spines['right'].set_visible(False)
 
-axC.set_xticks([0, 15, 31, 47, 63])
-axC.set_xticklabels(['1', '16', '32', '48', '64'])
+axC.set_xticks([0, 31, 63, 95, 127])
+axC.set_xticklabels(['1', '32', '64', '96', '128'])
 axC.axhline(0, color='black', linewidth=1)
 axC.text(-0.17, 1.05, 'C', transform=axC.transAxes, size=14, weight='bold')
 

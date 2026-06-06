@@ -3,7 +3,7 @@
 #SBATCH --partition=gpu
 #SBATCH --nodes=1
 #SBATCH --exclusive                  
-#SBATCH --gres=gpu:1
+#SBATCH --gres=gpu:2
 #SBATCH --mem=0
 #SBATCH --cpus-per-task=48
 #SBATCH --time=24:00:00
@@ -32,30 +32,9 @@ FILTER_CSV="/u/wenwang/data/clinical_behavior.csv"
 # Define the models to evaluate. Format: "config_name|absolute_pth_path"
 # Separate multiple models with spaces or newlines.
 MODELS=(
-    "tesbi_e2e_5p_v1|/u/wenwang/my_ptmp/8332319/outputs/amortized_inference_net_5p_v1.pth"
-    "tesbi_e2e_5p_v2|/u/wenwang/my_ptmp/8334429/outputs/amortized_inference_net_5p_v2.pth"
-    "tesbi_e2e_5p_v3|/u/wenwang/my_ptmp/8343750/outputs/amortized_inference_net_5p_v3.pth"
-    "tesbi_e2e_5p_v4|/u/wenwang/my_ptmp/8360023/outputs/amortized_inference_net_5p_v4.pth"
-    "tesbi_e2e_5p_v5|/u/wenwang/my_ptmp/8361464/outputs/amortized_inference_net_5p_v5.pth"
-    "tesbi_e2e_5p_v6|/u/wenwang/my_ptmp/8363416/outputs/amortized_inference_net_5p_v6.pth"
-    "tesbi_e2e_5p_v7|/u/wenwang/my_ptmp/8381092/outputs/amortized_inference_net_5p_v7.pth"
-    "tesbi_e2e_6p_v1|/u/wenwang/my_ptmp/8206358/outputs/amortized_inference_net_6p_v1.pth"
-    "tesbi_e2e_6p_v2|/u/wenwang/my_ptmp/8211138/outputs/amortized_inference_net_6p_v2.pth"
-    "tesbi_e2e_6p_v3|/u/wenwang/my_ptmp/8212449/outputs/amortized_inference_net_6p_v3.pth"
-    "tesbi_e2e_6p_v4|/u/wenwang/my_ptmp/8224341/outputs/amortized_inference_net_6p_v4.pth"
-    "tesbi_e2e_6p_v5|/u/wenwang/my_ptmp/8227897/outputs/amortized_inference_net_6p_v5.pth"
-    "tesbi_e2e_6p_v6|/u/wenwang/my_ptmp/8234123/outputs/amortized_inference_net_6p_v6.pth"
-    "tesbi_e2e_6p_v7|/u/wenwang/my_ptmp/8238994/outputs/amortized_inference_net_6p_v7.pth"
-    "tesbi_e2e_6p_v8|/u/wenwang/my_ptmp/8280269/outputs/amortized_inference_net_6p_v8.pth"
-    "tesbi_e2e_6p_v9|/u/wenwang/my_ptmp/8290035/outputs/amortized_inference_net_6p_v9.pth"
-    "tesbi_e2e_6p_v10|/u/wenwang/my_ptmp/8294204/outputs/amortized_inference_net_6p_v10.pth"
-    "tesbi_e2e_6p_v11|/u/wenwang/my_ptmp/8328031/outputs/amortized_inference_net_6p_v11.pth"
-    "tesbi_e2e_6p_v12|/u/wenwang/my_ptmp/8379078/outputs/amortized_inference_net_6p_v12.pth"
-    "tesbi_e2e_7p_v1|/u/wenwang/my_ptmp/8199275/outputs/amortized_inference_net_7p_v1.pth"
-    "tesbi_e2e_7p_v2|/u/wenwang/my_ptmp/8201012/outputs/amortized_inference_net_7p_v2.pth"
-    "tesbi_e2e_7p_v3|/u/wenwang/my_ptmp/8206640/outputs/amortized_inference_net_7p_v3.pth"
-    "tesbi_e2e_7p_v4|/u/wenwang/my_ptmp/8211233/outputs/amortized_inference_net_7p_v4.pth"
-    "tesbi_e2e_10p_v1|/u/wenwang/my_ptmp/8418968/outputs/amortized_inference_net_10p_v1.pth"
+    "tesbi_e2e_6p_v1|/u/wenwang/my_ptmp/9016517/outputs/amortized_inference_net_6p_v1.pth"
+    "tesbi_e2e_6p_v2|/u/wenwang/my_ptmp/9018709/outputs/amortized_inference_net_6p_v2.pth"
+    "tesbi_e2e_6p_v3|/u/wenwang/my_ptmp/9018710/outputs/amortized_inference_net_6p_v3.pth"
 )
 
 # ==============================================================================
