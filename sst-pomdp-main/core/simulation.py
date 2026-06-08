@@ -124,6 +124,14 @@ def simu_trial(model, true_go_state, true_stop_state, ssd, verbose=False):
 
     # --- Outcome decoding ---
     simu_action = {0: 'left', 1: 'right', 2: 'wait'}.get(simu_action)
+    
+    if rt is not None and rt > 40:
+        simu_action = 'wait' 
+        rt = None
+        ever_act = False     
+    
+    is_correct = (simu_action == true_go_state)
+
     if true_stop_state == 'nonstop':
         if simu_action == true_go_state:
             result = 'GS'
@@ -138,6 +146,7 @@ def simu_trial(model, true_go_state, true_stop_state, ssd, verbose=False):
     if verbose:
         return {
             'result': result,
+            'is_correct': is_correct, # direction of SE
             'true_go_state': true_go_state,
             'true_stop_state': true_stop_state,
             'ssd': ssd,
@@ -152,7 +161,7 @@ def simu_trial(model, true_go_state, true_stop_state, ssd, verbose=False):
             'rt': rt
         }
     else:
-        return (result, rt, ssd)
+        return (result, rt, ssd, is_correct)
 
 def simu_trial_batch(model, true_go_state, true_stop_state, ssd, batch_size, verbose=False):
     """

@@ -9,20 +9,19 @@ def simu_trial(model, true_go_state, true_stop_state, ssd, verbose=False):
         model: The computational model (pomdp).
         true_go_state (str): The direction of the go cue ('left' or 'right').
         true_stop_state (str): The type of trial ('nonstop' or 'stop').
-        ssd (int): The stop signal delay in time steps. Use -1 for go ('nonstop') trials.
+        ssd (int or None): The stop signal delay in time steps (required for stop trials).
         verbose (bool): If True, returns detailed sequences of beliefs and values.
 
     Returns:
         dict or tuple: A dictionary of detailed trial sequences if verbose is True, 
-        otherwise a tuple containing (result, reaction_time).
+        otherwise a tuple containing (result, reaction_time, ssd).
     """
     def generate_obs_sequences(true_go_state, true_stop_state, ssd):
         """Generate observation sequences for go and stop signals."""
         # Stop trial
         if true_stop_state == 'stop':
-            # Ensure ssd is a valid positive integer for stop trials
-            if ssd == -1 or ssd is None or np.isnan(ssd):
-                raise ValueError("A valid SSD (>= 0) must be specified for stop trials.")
+            if ssd is None or np.isnan(ssd):
+                raise ValueError("SSD must be specified for stop trials.")
             ssd = int(ssd)
 
             y_pre = np.random.choice([0, 1, 2], ssd, p=model.p_y_z0_pre)
@@ -32,23 +31,21 @@ def simu_trial(model, true_go_state, true_stop_state, ssd, verbose=False):
             y_seq = np.concatenate((y_pre, y_on, y_post))
 
             p_x_z0, p_x_z1 = {"left": (model.p_x_dL_z0, model.p_x_dL_z1),
-                              "right": (model.p_x_dR_z0, model.p_x_dR_z1)}[true_go_state]
+                                "right": (model.p_x_dR_z0, model.p_x_dR_z1)}[true_go_state]
             x_pre = np.random.choice([0, 1, 2], ssd, p=p_x_z0)
             x_on_post = np.random.choice(
                 [0, 1, 2], horizon - ssd, p=p_x_z1)
             x_seq = np.concatenate((x_pre, x_on_post))
-            
         # Go trial
         elif true_stop_state == 'nonstop':
-            if ssd != -1:
-                raise ValueError("SSD must be -1 for go ('nonstop') trials.")
+            if ssd is not None and not np.isnan(ssd):
+                raise ValueError("SSD must be None or NaN for go trials.")
 
             y_seq = np.random.choice([0, 1, 2], horizon, p=model.p_y_z0_pre)
             x_seq = np.random.choice([0, 1, 2], horizon,
-                                     p={"left": model.p_x_dL_z0,
+                                        p={"left": model.p_x_dL_z0,
                                         "right": model.p_x_dR_z0}[true_go_state])
-            
-        return x_seq, y_seq
+        return x_seq, y_seq, ssd
 
     def get_action_and_qvals(beta, zeta, t_step):
         """Retrieve Q-values and select an action using a softmax policy."""
@@ -75,7 +72,8 @@ def simu_trial(model, true_go_state, true_stop_state, ssd, verbose=False):
     # --- Constants ---
     horizon = model.horizon
     mu = 12 # Stop signal duration in time steps
-    x_seq, y_seq = generate_obs_sequences(true_go_state, true_stop_state, ssd)
+    x_seq, y_seq, ssd = generate_obs_sequences(
+        true_go_state, true_stop_state, ssd)
 
     # --- Initial beliefs ---
     beta, zeta, sigma = 0.5, 0.0, model.update_sigma(0.0, 0)
@@ -115,12 +113,25 @@ def simu_trial(model, true_go_state, true_stop_state, ssd, verbose=False):
         policy_seq.append(action)
 
         if action != 2 and not ever_act:
+            # simu_action = action
+            # rt = t_step
+            # ever_act = True
+            
             simu_action = action
-            rt = t_step
+            # The decision was made at t_step. The actual physical keypress happens tau steps later.
+            rt = t_step + model.tau  
             ever_act = True
 
     # --- Outcome decoding ---
     simu_action = {0: 'left', 1: 'right', 2: 'wait'}.get(simu_action)
+    
+    if rt is not None and rt > 40:
+        simu_action = 'wait' 
+        rt = None
+        ever_act = False     
+    
+    is_correct = (simu_action == true_go_state)
+
     if true_stop_state == 'nonstop':
         if simu_action == true_go_state:
             result = 'GS'
@@ -135,8 +146,10 @@ def simu_trial(model, true_go_state, true_stop_state, ssd, verbose=False):
     if verbose:
         return {
             'result': result,
+            'is_correct': is_correct, # direction of SE
             'true_go_state': true_go_state,
             'true_stop_state': true_stop_state,
+            'ssd': ssd,
             'beta_seq': beta_seq,
             'zeta_seq': zeta_seq,
             'sigma_seq': sigma_seq,
@@ -148,4 +161,78 @@ def simu_trial(model, true_go_state, true_stop_state, ssd, verbose=False):
             'rt': rt
         }
     else:
-        return (result, rt)
+        return (result, rt, ssd, is_correct)
+
+def simu_trial_batch(model, true_go_state, true_stop_state, ssd, batch_size, verbose=False):
+    """
+    Simulate a batch of Stop Signal Task (SST) trials under identical conditions.
+
+    Args:
+        model: The computational model (pomdp).
+        true_go_state (str): The direction of the go signal ('left' or 'right').
+        true_stop_state (str): The type of trial ('nonstop' or 'stop').
+        ssd (int or None): The stop signal delay.
+        batch_size (int): The number of trials to simulate.
+        verbose (bool): If True, returns full belief and value traces per trial.
+
+    Returns:
+        list: A list of outcomes. If verbose=False, returns a list of (result, rt, ssd) tuples.
+        If verbose=True, returns a list of detailed dictionaries per trial.
+    """
+    trials = [
+        simu_trial(model, true_go_state, true_stop_state,
+                        ssd, verbose=verbose)
+        for _ in range(batch_size)
+    ]
+    return trials
+
+def simu_task(model, verbose=False):
+    """
+    Simulate a full SST session of 360 trials with dynamic SSD staircase adjustment.
+
+    Stop trials occur with a base stop prior probability of 1/6, as in the ABCD SST design:
+    - 60 Stop trials (1/6 of 360)
+    - 300 Go trials (5/6 of 360)
+    The trial type is randomly determined for each trial.
+    The stop signal delay (SSD) is updated only after stop trials based on performance:
+    - Increases by 2 steps if the previous stop trial was a Stop Success ('SS').
+    - Decreases by 2 steps if the previous stop trial was a Stop Error ('SE').
+    - Constrained between 2 and 34 steps. i.e. 50ms to 850ms in the ABCD SST design.
+
+    Args:
+        model: The computational model containing parameters.
+        verbose (bool): If True, returns detailed data for each trial.
+
+    Returns:
+        list: A list of trial outcomes, each formatted as a (result, rt, ssd) tuple.
+    """
+    n_trial = 360
+    outcomes = []
+    ssd_step = 2
+    first_ssd = True
+    last_stop_result = None
+
+    for _ in range(n_trial):
+        true_go_state = np.random.choice(['left', 'right'])
+        true_stop_state = np.random.choice(
+            ['nonstop', 'stop'], p=[5/6, 1/6])
+
+        if true_stop_state == 'stop':
+            if first_ssd:
+                ssd_step = 2
+                first_ssd = False
+            elif last_stop_result == 'SS':
+                ssd_step = min(ssd_step + 2, 34)
+            elif last_stop_result == 'SE':
+                ssd_step = max(ssd_step - 2, 2)
+            ssd = ssd_step
+        else:
+            ssd = None
+
+        trial_outcome = simu_trial(model, true_go_state, true_stop_state, ssd, verbose=verbose)
+        outcomes.append(trial_outcome)
+
+        if true_stop_state == 'stop':
+            last_stop_result = trial_outcome[0] # result
+
+    return outcomes
