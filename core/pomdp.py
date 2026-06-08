@@ -9,7 +9,7 @@ class POMDP:
     """
 
     def __init__(self, q_d_n, q_d, q_s_n, q_s, cost_go_error, cost_go_missing,
-                 cost_stop_error, cost_time, inv_temp, rate_stop_trial):
+                 cost_stop_error, cost_time, inv_temp, rate_stop_trial, tau):
         """
         Initialize the model with perceptual noise and cost parameters.
 
@@ -24,9 +24,10 @@ class POMDP:
             cost_time (float): Per-step time cost (e.g., delay penalty).
             inv_temp (float): Softmax inverse temperature for action selection.
             rate_stop_trial (float): Prior probability of stop trials (default typically 1/6).
+            tau (float): Non-decision time.
         """
         # Hazard function parameter
-        self.lamb = 0.2
+        self.lamb = 0.1
         # Prior probability of a stop trial (r)
         self.rate_stop_trial = rate_stop_trial
 
@@ -44,6 +45,7 @@ class POMDP:
 
         # Softmax inverse temperature
         self.inv_temp = inv_temp
+        self.tau = int(round(tau))  # Added Non-decision time
 
         # Discretization parameters
         self.bins = 80
@@ -83,29 +85,57 @@ class POMDP:
         self.value_left = np.full(self.shape, np.nan)
         self.value_right = np.full(self.shape, np.nan)
 
+    # def _generate_observation_probs(self, precision, null, reverse=False):
+    #     """
+    #     Generate observation probabilities P(obs | signal).
+
+    #     Args:
+    #         precision (float): Precision level of the signal.
+    #         null (float): Null (ambiguity) level of the signal.
+    #         reverse (bool): If True, simulates degraded observation after the signal disappears.
+
+    #     Returns:
+    #         tuple: Two lists representing probabilities for condition 0 and condition 1.
+    #                For go-signal: P(x | d, z) where x in {left, right, null} maps to [0, 1, 2].
+    #                For stop-signal: P(y | z) where y in {absent, present, null} maps to [0, 1, 2].
+    #     """
+    #     if not reverse:
+    #         p0 = [(1 - null) * precision, (1 - null) * (1 - precision), null]
+    #         p1 = [(1 - null) * (1 - precision), (1 - null) * precision, null]
+    #     else:
+    #         # Post-signal: signal disappears, residual effect remains (null influence more)
+    #         p0 = [null * precision, null * (1 - precision), 1 - null]
+    #         p1 = [null * (1 - precision), null * precision, 1 - null]
+
+    #     return p0, p1
+
+
     def _generate_observation_probs(self, precision, null, reverse=False):
-        """
-        Generate observation probabilities P(obs | signal).
+            """
+            Generate observation probabilities P(obs | signal).
 
-        Args:
-            precision (float): Precision level of the signal.
-            null (float): Null (ambiguity) level of the signal.
-            reverse (bool): If True, simulates degraded observation after the signal disappears.
+            Args:
+                precision (float): Precision level of the signal.
+                null (float): Null (ambiguity) level of the signal.
+                reverse (bool): If True, simulates degraded observation after the signal disappears.
 
-        Returns:
-            tuple: Two lists representing probabilities for condition 0 and condition 1.
-                   For go-signal: P(x | d, z) where x in {left, right, null} maps to [0, 1, 2].
-                   For stop-signal: P(y | z) where y in {absent, present, null} maps to [0, 1, 2].
-        """
-        if not reverse:
-            p0 = [(1 - null) * precision, (1 - null) * (1 - precision), null]
-            p1 = [(1 - null) * (1 - precision), (1 - null) * precision, null]
-        else:
-            # Post-signal: signal disappears, residual effect remains (null influence more)
-            p0 = [null * precision, null * (1 - precision), 1 - null]
-            p1 = [null * (1 - precision), null * precision, 1 - null]
+            Returns:
+                tuple: Two lists representing probabilities for condition 0 and condition 1.
+                    For go-signal: P(x | d, z) where x in {left, right, null} maps to [0, 1, 2].
+                    For stop-signal: P(y | z) where y in {absent, present, null} maps to [0, 1, 2].
+            """
+            if not reverse:
+                p0 = [(1 - null) * precision, (1 - null) * (1 - precision), null]
+                p1 = [(1 - null) * (1 - precision), (1 - null) * precision, null]
+            else:
+                # Post-signal: signal disappears, residual effect remains (null influence more)
+                p0 = [null * 0.5, null * 0.5, 1 - null]
+                p1 = [null * 0.5, null * 0.5, 1 - null]
 
-        return p0, p1
+            return p0, p1
+
+
+
 
     def _generate_hazard(self, t_step):
         """
