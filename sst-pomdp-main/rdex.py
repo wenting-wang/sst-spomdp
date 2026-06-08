@@ -173,5 +173,5 @@ def plot_comprehensive_ppc(rdex_df, pomdp_df):
 file = '/Users/w/sst-hdbm-mac/sst-pomdp-main/data/params_posteriors_6p_v3.csv'
 rdex_data = simulate_rdex_group_average(n_sims=30, n_trials_per_ssd=200)
 # 取 20 个个体进行聚合
-pomdp_data = get_pomdp_robust_group_data(file, n_subjects=20, n_trials_per_subj=200)
+pomdp_data = get_pomdp_robust_group_data(file, n_subjects=5, n_trials_per_subj=200)
 plot_comprehensive_ppc(rdex_data, pomdp_data)
