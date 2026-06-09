@@ -72,7 +72,7 @@ FIXED_PARAMS = {
     "rate_stop_trial": 1.0 / 6.0,
     "q_s_n": 0.1984,                 
     "cost_go_missing": 14.6324,      
-    "inv_temp": 50.9589              # 80% Quantile
+    "inv_temp": 50.9589
 }
 
 RESULT_LEVELS = ["GS", "GE", "GM", "SS", "SE"]

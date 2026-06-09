@@ -72,7 +72,7 @@ FIXED_PARAMS = {
     "q_s_n": 0.1984,                 
     "cost_go_missing": 14.6324,      
     "q_d_n": 0.1061,                 
-    "inv_temp": 38.9977              # M7.4 的 50% Median
+    "inv_temp": 38.9977
 }
 
 RESULT_LEVELS = ["GS", "GE", "GM", "SS", "SE"]

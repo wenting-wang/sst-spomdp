@@ -71,8 +71,8 @@ PARAM_ORDER = LINEAR_PARAMS + LOG_PARAMS
 
 FIXED_PARAMS = {
     "rate_stop_trial": 1.0 / 6.0,
-    "q_s_n": 0.1984,                 # 50% Quantile
-    "cost_go_missing": 14.6324,      # 80% Quantile (High)
+    "q_s_n": 0.1984,               
+    "cost_go_missing": 14.6324,     
 }
 
 RESULT_LEVELS = ["GS", "GE", "GM", "SS", "SE"]

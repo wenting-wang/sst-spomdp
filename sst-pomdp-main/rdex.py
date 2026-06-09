@@ -85,7 +85,6 @@ def get_pomdp_robust_group_data(csv_path, n_subjects=20, n_trials_per_subj=200):
                 result, rt_steps, _, is_correct = out
                 rt_sec = rt_steps * step_size_sec if rt_steps is not None else np.nan
                 
-                # 【修复陷阱1】：使用 np.isnan
                 if (not np.isnan(rt_sec)) and (rt_sec > 1.0):
                     result = 'SS'
                     rt_sec = np.nan
@@ -166,12 +165,13 @@ def plot_comprehensive_ppc(rdex_df, pomdp_df):
     
     fig.legend(loc='lower center', bbox_to_anchor=(0.5, -0.05), ncol=2, frameon=False, fontsize=12)
     plt.tight_layout()
-    plt.savefig('PPC_Comparison_POMDP_vs_RDEX_Final.png', dpi=300, bbox_inches='tight')
-    print("\n图表已保存: PPC_Comparison_POMDP_vs_RDEX_Final.png")
+    plt.savefig('POMDP_vs_RDEX.png', dpi=300, bbox_inches='tight')
+    print("\n图表已保存: POMDP_vs_RDEX.png")
 
 # --- 执行 ---
-file = '/Users/w/sst-hdbm-mac/sst-pomdp-main/data/params_posteriors_6p_v3.csv'
+file = '/Users/w/sst-hdbm-mac/params_posteriors_6p_v2.csv'
 rdex_data = simulate_rdex_group_average(n_sims=30, n_trials_per_ssd=200)
 # 取 20 个个体进行聚合
-pomdp_data = get_pomdp_robust_group_data(file, n_subjects=5, n_trials_per_subj=200)
+pomdp_data = get_pomdp_robust_group_data(file, n_subjects=30, n_trials_per_subj=200)
 plot_comprehensive_ppc(rdex_data, pomdp_data)
+
