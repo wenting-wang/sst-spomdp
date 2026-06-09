@@ -10,10 +10,10 @@ from scipy.stats import pearsonr
 # ==========================================
 CONFIG = {
     # 1. Extraction Paths
-    'input_spec_folder': '/Users/w/sst-hdbm-mac/pomdp_v2/model_spec',
-    'input_ppc_folder': '/Users/w/sst-hdbm-mac/pomdp_v2/model_ppc',
-    'input_rec_folder': '/Users/w/sst-hdbm-mac/pomdp_v2/model_recovery',
-    'input_cv_folder': '/Users/w/sst-hdbm-mac/pomdp_v2/model_cv',
+    'input_spec_folder': '/Users/w/sst-hdbm-mac/pomdp_v3/model_spec',
+    'input_ppc_folder': '/Users/w/sst-hdbm-mac/pomdp_v3/model_ppc',
+    'input_rec_folder': '/Users/w/sst-hdbm-mac/pomdp_v3/model_recovery',
+    'input_cv_folder': '/Users/w/sst-hdbm-mac/pomdp_v3/model_cv',
     
     # 2. Intermediate CSV outputs
     'specs_csv': 'model_specs.csv',
