@@ -34,9 +34,7 @@ PARAMS_CSV = DATA_DIR / "params_posteriors_6p_v2.csv"
 # Simulation Settings
 # Use an example subject ID that matches the dummy data
 # SUBJECT_ID = 'EXAMPLE_SUB_001'
-# NDAR_INV27BYY712
-# NDAR_INV7TV9UT40
-SUBJECT_ID = 'NDAR_INV27BYY712'
+SUBJECT_ID = 'NDAR_INV4HYKF068'
 
 # Fixed parameters (Constants that do not vary by subject)
 FIXED_PARAMS = {
@@ -56,7 +54,6 @@ DYNAMIC_PARAMS = [
     "cost_go_error",
     "cost_time"
 ]
-
 
 # =============================================================================
 # HELPER FUNCTIONS
@@ -125,7 +122,7 @@ def main():
         true_go_state='right',
         true_stop_state='nonstop',
         ssd=None,
-        batch_size=3000,
+        batch_size=5000,
         verbose=True
     )
 
@@ -135,7 +132,7 @@ def main():
         true_go_state='right',
         true_stop_state='stop',
         ssd=10,
-        batch_size=3000,
+        batch_size=5000,
         verbose=True
     )
 
