@@ -26,9 +26,11 @@ from core import simulation
 # 原始 .csv.zip 文件存放的文件夹
 RAW_DATA_DIR = Path('/Users/w/Desktop/data/sst_valid_base') 
 # 你的 M6.2 模型的后验参数 CSV
-PARAMS_CSV = Path('/Users/w/sst-hdbm-mac/params_posteriors_6p_v2.csv')
+# PARAMS_CSV = Path('/Users/w/sst-hdbm-mac/params_posteriors_6p_v2.csv')
+PARAMS_CSV = Path('/Users/w/sst-hdbm-mac/pomdp_v2/params_posteriors_6p_v3.csv')
 # 你的 PPC 距离评估结果 (用来挑选 3 个代表性被试，如果没有请设为 None，代码会随机挑)
-PPC_METRICS_CSV = Path('/Users/w/sst-hdbm-mac/ppc_metrics_6p_v2.csv') 
+# PPC_METRICS_CSV = Path('/Users/w/sst-hdbm-mac/ppc_metrics_6p_v2.csv') 
+PPC_METRICS_CSV = Path('/Users/w/sst-hdbm-mac/pomdp_v2/ppc_metrics_6p_v3.csv')
 
 OUTPUT_IMAGE = Path('./fig_ppc_pomdp_vs_rdex_old.png')
 

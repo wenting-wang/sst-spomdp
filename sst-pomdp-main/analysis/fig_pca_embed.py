@@ -28,9 +28,9 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 # FILE_STATS = DATA_DIR / "example_clinical_behavior.csv"
 # FILE_POSTERIOR = DATA_DIR / "example_params_posteriors.csv"
 
-FILE_EMBEDDINGS = DATA_DIR / "embeddings_e2e_tesbi_e2e_6p_v3.csv"
+FILE_EMBEDDINGS = DATA_DIR / "embeddings_e2e_tesbi_e2e_6p_v2.csv"
 FILE_STATS = DATA_DIR / "clinical_behavior.csv"
-FILE_POSTERIOR = DATA_DIR / "params_posteriors_6p_v3.csv"
+FILE_POSTERIOR = DATA_DIR / "params_posteriors_6p_v2.csv"
 
 # --- Output Files ---
 PCA_2D = OUT_DIR / "fig_pca_embed_2d.png"
