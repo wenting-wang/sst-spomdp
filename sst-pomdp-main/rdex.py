@@ -22,6 +22,7 @@ def simulate_rdex_group_average(n_sims=30, n_trials_per_ssd=200):
                 v_m = min(params['v0'] + params['g'] * ssd, params['v_plus'])
                 v_mm = max(params['v0'] - params['g'] * ssd, params['v_minus'])
                 
+                
                 if np.random.rand() < params['p_gf']:
                     go_time_m, go_time_mm = np.inf, np.inf
                 else:
