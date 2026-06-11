@@ -23,7 +23,7 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 # EMBED_CSV = repo_root / 'data' / 'example_embeddings.csv'
 # STATS_CSV = repo_root / 'data' / 'example_clinical_behavior.csv'
 
-EMBED_CSV = repo_root / 'data' / 'embeddings_e2e_tesbi_e2e_6p_v2.csv'
+EMBED_CSV = repo_root / 'data' / 'embeddings_e2e_tesbi_e2e_6p_v3.csv'
 STATS_CSV = repo_root / 'data' / 'clinical_behavior.csv'
 
 

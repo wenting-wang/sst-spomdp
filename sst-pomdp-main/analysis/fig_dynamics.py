@@ -29,7 +29,7 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 # Input Files
 # Points to the example dummy data provided in the repository
 # PARAMS_CSV = DATA_DIR / "example_params_posteriors.csv"
-PARAMS_CSV = DATA_DIR / "params_posteriors_6p_v2.csv"
+PARAMS_CSV = DATA_DIR / "params_posteriors_6p_v3.csv"
 
 # Simulation Settings
 # Use an example subject ID that matches the dummy data
@@ -38,11 +38,11 @@ SUBJECT_ID = 'NDAR_INV4HYKF068'
 
 # Fixed parameters (Constants that do not vary by subject)
 FIXED_PARAMS = {
+    "inv_temp": 59.93,
+    "q_s_n": 0.22,
     "rate_stop_trial": 1.0 / 6.0,
-    "q_s_n": 0.1984,                 
-    "cost_go_missing": 14.6324,      
-    "q_d_n": 0.1061,                 
-    "inv_temp": 38.9977
+    "q_d_n": 0.1370,
+    "cost_go_missing": 2.2687
 }
 
 # Parameters to extract from the CSV
