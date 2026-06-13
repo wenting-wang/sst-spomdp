@@ -1,0 +1,189 @@
+import sys
+from pathlib import Path
+import pandas as pd
+import seaborn as sns
+import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
+from matplotlib.ticker import MaxNLocator # 新增：用于强制 X 轴显示整数
+import traceback
+import numpy as np
+from scipy.stats import gaussian_kde
+
+# --- Configuration & Paths ---
+
+# --- Directory Setup ---
+CURRENT_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = CURRENT_DIR.parent
+
+DATA_DIR = PROJECT_ROOT / "data"
+OUT_DIR = PROJECT_ROOT / "outputs"
+
+# Ensure output directory exists
+OUT_DIR.mkdir(parents=True, exist_ok=True)
+
+# --- Input Files ---
+PARAMS_CSV = DATA_DIR / "params_posteriors_6p_v3.csv"
+STATS_CSV = DATA_DIR / "clinical_behavior.csv"
+
+# --- Output ---
+OUTPUT_PLOT = OUT_DIR / "fig_param_adhd.png"
+
+PLOT_PARAMS = [
+    'q_d',              # Chi
+    'cost_stop_error',
+    'cost_time',        # Time Cost 
+    'q_s',              # Delta 
+    'cost_go_error',     # Go Error Cost
+    'tau',              # Non-decision time
+]
+
+PARAM_DISPLAY_NAMES = {
+    'q_d': r"$\chi$ (Go Precision)",
+    'q_s': r"$\delta$ (Stop Precision)",
+    'cost_stop_error': r"$c_{\mathrm{se}}$ (Stop Error Cost)",
+    'cost_time': r"$c_{\mathrm{t}}$ (Time Cost)",
+    'tau': r"$\tau$ (Non-decision Time)",
+    'cost_go_error': r"$c_{\mathrm{ge}}$ (Go Error Cost)"
+}
+
+# Plot Colors
+EDGE_COLOR = "#ffffff"
+FILL_COLOR = "#534F57"   # Original Grey
+COLOR_MEAN = "#B03A2E"   # Deep Carmine (Red)
+COLOR_MEDIAN = "#21618C" # Steel Blue (Blue)
+COLOR_MODE = "#B7950B"   # Dark Ochre (Gold)
+
+BINS = 40 
+
+# PLOS CB Style Settings
+plt.rcParams['font.family'] = 'sans-serif'
+plt.rcParams['font.sans-serif'] = ['Arial', 'Helvetica', 'DejaVu Sans']
+plt.rcParams['font.size'] = 10         
+plt.rcParams['axes.labelsize'] = 10    
+plt.rcParams['xtick.labelsize'] = 9   
+plt.rcParams['ytick.labelsize'] = 9
+plt.rcParams['legend.fontsize'] = 8    
+
+# --- Core Functions ---
+
+def load_and_merge_data(params_path, stats_path, params_to_keep):
+    """
+    Loads and merges parameter data with behavioral stats, safely filtering for baseline.
+    """
+    missing_files = [p.name for p in [params_path, stats_path] if not p.exists()]
+    if missing_files:
+        raise FileNotFoundError(f"Missing input files in 'data' folder: {', '.join(missing_files)}")
+
+    # 1. Load Parameters
+    df_param = pd.read_csv(params_path)
+    
+    if 'subject_year' in df_param.columns:
+        df_param = df_param.rename(columns={"subject_year": "year"})
+    
+    # Force string for merging
+    df_param['year'] = df_param['year'].astype(str)
+    
+    # Pivot logic using pivot_table to handle duplicates gracefully
+    if 'index' in df_param.columns:
+        df_pivot = df_param.pivot_table(index=['subject_id', 'year'], columns='index', values='mean').reset_index()
+    elif 'param' in df_param.columns:
+        df_pivot = df_param.pivot_table(index=['subject_id', 'year'], columns='param', values='mean').reset_index()
+    else:
+        raise ValueError("Cannot figure out pivot column (expected 'index' or 'param').")
+        
+    df_pivot['subject_id'] = df_pivot['subject_id'].str.replace('NDAR_', '', regex=False)
+    df_pivot.columns.name = None
+    
+    # 2. Load Stats
+    df_stats = pd.read_csv(stats_path)
+    df_stats['year'] = df_stats['year'].astype(str)
+    
+    # 3. Merge
+    df_merged = pd.merge(df_stats, df_pivot, on=['subject_id', 'year'], how='inner')
+    
+    # 4. Filter for Baseline
+    df_baseline = df_merged[df_merged['year'] == 'baseline'].copy()
+    
+    # 5. Drop NA only across parameters we actually want to plot
+    avail_cols = [c for c in params_to_keep if c in df_baseline.columns]
+    df_final = df_baseline.dropna(subset=avail_cols).copy()
+    
+    print(f"Data Loaded. Subjects (Baseline): {len(df_final)}")
+    return df_final
+
+def plot_param_vs_adhd(df, params, adhd_col, output_path):
+    """
+    Generates a 2x3 grid showing regressions between parameters and ADHD scores.
+    """
+    nrows, ncols = 2, 3
+    fig, axes = plt.subplots(nrows, ncols, figsize=(8, 5))
+    axes = axes.flatten()
+
+    for i, param in enumerate(params):
+        ax = axes[i]
+        
+        if param not in df.columns or adhd_col not in df.columns:
+            ax.axis('off')
+            continue
+            
+        temp_df = df.dropna(subset=[param, adhd_col])
+        if temp_df.empty:
+            ax.axis('off')
+            continue
+
+        label = PARAM_DISPLAY_NAMES.get(param, param)
+        
+        # 使用 regplot: 增加 y_jitter 防止整数点重叠，使用极低透明度
+        sns.regplot(
+            data=temp_df, 
+            x=param, 
+            y=adhd_col, 
+            ax=ax,
+            scatter_kws={'alpha': 0.05, 's': 5, 'color': FILL_COLOR}, # 半透明小点
+            line_kws={'color': COLOR_MEAN, 'linewidth': 2},           # 醒目的红色回归线
+            y_jitter=0.2  # 关键：让 0-14 的整数在 Y 轴上微微散开
+        )
+
+        ax.set_xlabel(label, labelpad=5)
+        
+        if param.startswith('q_'):
+            ax.set_xlim(0, 1)
+
+        # 统一 Y 轴，只在左侧显示 Label
+        ax.set_ylim(-1, 15) # 适应 0-14 的分数
+        if i % ncols == 0:
+            ax.set_ylabel("ADHD Score")
+        else:
+            ax.set_ylabel("")
+
+        sns.despine(ax=ax)
+
+    # 隐藏多余子图
+    for j in range(len(params), len(axes)):
+        axes[j].set_visible(False)
+
+    plt.tight_layout()
+    plt.subplots_adjust(wspace=0.25, hspace=0.35)
+    plt.savefig(output_path, dpi=300, bbox_inches='tight')
+    print(f"\nRegression plot saved to: {output_path}")
+
+# --- Main Execution ---
+
+def main():
+    try:
+        df = load_and_merge_data(PARAMS_CSV, STATS_CSV, PLOT_PARAMS)
+        if df is not None and not df.empty:
+            
+            
+            plot_param_vs_adhd(df, PLOT_PARAMS, 'adhd', OUT_DIR / OUTPUT_PLOT)
+            
+            
+        else:
+            print("Warning: Dataset is empty after processing. No plot generated.")
+            
+    except Exception as e:
+        print(f"An error occurred: {e}")
+        traceback.print_exc()
+
+if __name__ == "__main__":
+    main()

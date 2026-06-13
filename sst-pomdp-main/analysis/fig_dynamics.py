@@ -1,3 +1,4 @@
+import numpy as np
 import pandas as pd
 import sys
 from pathlib import Path
@@ -146,15 +147,27 @@ def main():
     #     out_go, out_stop, show_cnt=5, saveto=OUT_DIR / 'fig_action_values.png'
     # )
 
-    plotting.plot_stop_prior_context(
+    # plotting.plot_stop_prior_context(
+    #     model=pomdp,
+    #     params=params,
+    #     rates=(0.05, 1/6, 0.5),
+    #     ssd=10,
+    #     n_batch=500,     # For timecourses
+    #     n_session=1000,  # For behavior
+    #     saveto=OUT_DIR / "fig_stop_prior_effects.png",
+    # )
+    
+    
+    plotting.plot_stop_prior_sensitivity(
         model=pomdp,
         params=params,
-        rates=(0.05, 1/6, 0.5),
-        ssd=10,
-        n_batch=500,     # For timecourses
-        n_session=1000,  # For behavior
-        saveto=OUT_DIR / "fig_stop_prior_effects.png",
+        rates=(0.05, 0.10, 1/6, 0.20, 0.25, 0.30),
+        ssds=np.arange(2, 35, 4),
+        n_session=400,
+        saveto=OUT_DIR / "fig_stop_prior_sensitivity.png", 
     )
+    
+    
     
     ############### PLOS CB TIFF ###############
     
