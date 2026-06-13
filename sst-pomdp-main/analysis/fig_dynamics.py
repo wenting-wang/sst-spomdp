@@ -117,44 +117,44 @@ def main():
     # 3. Run Simulations
     print("Running Simulations...")
     # Go Trials
-    out_go = simulation.simu_trial_batch(
-        model=pomdp,
-        true_go_state='right',
-        true_stop_state='nonstop',
-        ssd=None,
-        batch_size=5000,
-        verbose=True
-    )
-
-    # Stop Trials
-    out_stop = simulation.simu_trial_batch(
-        model=pomdp,
-        true_go_state='right',
-        true_stop_state='stop',
-        ssd=10,
-        batch_size=5000,
-        verbose=True
-    )
-
-    # 4. Plotting
-    print("Generating Plots...")
-    plotting.plot_belief(
-        out_go, out_stop, show_cnt=5, saveto=OUT_DIR / 'fig_belief_states.png'
-    )
-
-    plotting.plot_action_value(
-        out_go, out_stop, show_cnt=5, saveto=OUT_DIR / 'fig_action_values.png'
-    )
-
-    # plotting.plot_stop_prior_context(
+    # out_go = simulation.simu_trial_batch(
     #     model=pomdp,
-    #     params=params,
-    #     rates=(0.05, 1/6, 0.5, 0.75, 0.95),
-    #     ssd=10,
-    #     n_batch=500,     # For timecourses
-    #     n_session=1000,  # For behavior
-    #     saveto=OUT_DIR / "fig_stop_prior_effects.png",
+    #     true_go_state='right',
+    #     true_stop_state='nonstop',
+    #     ssd=None,
+    #     batch_size=5000,
+    #     verbose=True
     # )
+
+    # # Stop Trials
+    # out_stop = simulation.simu_trial_batch(
+    #     model=pomdp,
+    #     true_go_state='right',
+    #     true_stop_state='stop',
+    #     ssd=10,
+    #     batch_size=5000,
+    #     verbose=True
+    # )
+
+    # # 4. Plotting
+    # print("Generating Plots...")
+    # plotting.plot_belief(
+    #     out_go, out_stop, show_cnt=5, saveto=OUT_DIR / 'fig_belief_states.png'
+    # )
+
+    # plotting.plot_action_value(
+    #     out_go, out_stop, show_cnt=5, saveto=OUT_DIR / 'fig_action_values.png'
+    # )
+
+    plotting.plot_stop_prior_context(
+        model=pomdp,
+        params=params,
+        rates=(0.05, 1/6, 0.5),
+        ssd=10,
+        n_batch=500,     # For timecourses
+        n_session=1000,  # For behavior
+        saveto=OUT_DIR / "fig_stop_prior_effects.png",
+    )
     
     ############### PLOS CB TIFF ###############
     

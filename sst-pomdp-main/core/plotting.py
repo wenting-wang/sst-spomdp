@@ -545,7 +545,7 @@ def plot_stop_prior_context(
             type_ = "stop" if is_stop else "nonstop"
             ssd_ = ssd if is_stop else None
             res_tuple = simulation.simu_trial(m, gs, type_, ssd_, verbose=False) 
-            out_sess.append(res_tuple)
+            out_sess.append(res_tuple[:3])
         
         df_beh = pd.DataFrame(out_sess, columns=["result", "rt", "ssd"])
         
