@@ -1,189 +1,190 @@
-import sys
-from pathlib import Path
 import pandas as pd
-import seaborn as sns
-import matplotlib.pyplot as plt
-from matplotlib.lines import Line2D
-from matplotlib.ticker import MaxNLocator # 新增：用于强制 X 轴显示整数
-import traceback
 import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
 from scipy.stats import gaussian_kde
+from pathlib import Path
+from matplotlib.patches import Patch
+from matplotlib.ticker import FormatStrFormatter
 
-# --- Configuration & Paths ---
+# ---------------------------------------------------------
+# 1. Directory Setup
+# ---------------------------------------------------------
+try:
+    current_dir = Path(__file__).resolve().parent
+except NameError:
+    current_dir = Path().resolve()
 
-# --- Directory Setup ---
-CURRENT_DIR = Path(__file__).resolve().parent
-PROJECT_ROOT = CURRENT_DIR.parent
+repo_root = current_dir.parent
+OUT_DIR = repo_root / 'outputs'
+OUT_DIR.mkdir(parents=True, exist_ok=True) 
+DATA_DIR = repo_root / 'data'
 
-DATA_DIR = PROJECT_ROOT / "data"
-OUT_DIR = PROJECT_ROOT / "outputs"
+# ---------------------------------------------------------
+# 2. Data Loading & Merging
+# ---------------------------------------------------------
+df_clin = pd.read_csv(DATA_DIR / 'clinical_behavior.csv')
+df_clin['subject_id_full'] = 'NDAR_' + df_clin['subject_id']
 
-# Ensure output directory exists
-OUT_DIR.mkdir(parents=True, exist_ok=True)
+df_params = pd.read_csv(DATA_DIR / 'params_posteriors_6p_v3.csv')
+df_params_wide = df_params.pivot(index='subject_id', columns='index', values='50%').reset_index()
 
-# --- Input Files ---
-PARAMS_CSV = DATA_DIR / "params_posteriors_6p_v3.csv"
-STATS_CSV = DATA_DIR / "clinical_behavior.csv"
+df_merged = pd.merge(df_clin, df_params_wide, left_on='subject_id_full', right_on='subject_id')
 
-# --- Output ---
-OUTPUT_PLOT = OUT_DIR / "fig_param_adhd.png"
+# ---------------------------------------------------------
+# 3. Clinical Bins (Refined for Extreme Tails)
+# ---------------------------------------------------------
+bins = [-1, 0, 3, 7, 15]
+raw_labels = ['0', '1-3', '4-7', '$\geq$8']
+df_merged['adhd_bin_raw'] = pd.cut(df_merged['adhd'], bins=bins, labels=raw_labels)
 
-PLOT_PARAMS = [
-    'q_d',              # Chi
-    'cost_stop_error',
-    'cost_time',        # Time Cost 
-    'q_s',              # Delta 
-    'cost_go_error',     # Go Error Cost
-    'tau',              # Non-decision time
+total_n = len(df_merged['adhd_bin_raw'].dropna())
+label_mapping = {}
+for l in raw_labels:
+    count = sum(df_merged['adhd_bin_raw'] == l)
+    pct = (count / total_n) * 100
+    label_mapping[l] = f"{l}\n({pct:.1f}%)"
+
+labels = [label_mapping[l] for l in raw_labels]
+df_merged['adhd_bin'] = df_merged['adhd_bin_raw'].map(label_mapping)
+
+# ---------------------------------------------------------
+# 4. PLOS Print-Ready Settings (2x3 Layout)
+# ---------------------------------------------------------
+plt.rcParams['font.sans-serif'] = ['Arial']
+plt.rcParams['pdf.fonttype'] = 42
+
+params = [
+    'q_d', 'cost_stop_error', 'cost_time',   
+    'q_s', 'cost_go_error', 'tau'            
 ]
 
-PARAM_DISPLAY_NAMES = {
-    'q_d': r"$\chi$ (Go Precision)",
-    'q_s': r"$\delta$ (Stop Precision)",
-    'cost_stop_error': r"$c_{\mathrm{se}}$ (Stop Error Cost)",
-    'cost_time': r"$c_{\mathrm{t}}$ (Time Cost)",
-    'tau': r"$\tau$ (Non-decision Time)",
-    'cost_go_error': r"$c_{\mathrm{ge}}$ (Go Error Cost)"
-}
+titles = [
+    r'$\chi$ (Go Precision)', 
+    r'$c_{se}$ (Stop Error Cost)', 
+    r'$c_t$ (Time Cost)', 
+    r'$\delta$ (Stop Precision)', 
+    r'$c_{ge}$ (Go Error Cost)', 
+    r'$\tau$ (Non-decision Time)'
+]
 
-# Plot Colors
-EDGE_COLOR = "#ffffff"
-FILL_COLOR = "#534F57"   # Original Grey
-COLOR_MEAN = "#B03A2E"   # Deep Carmine (Red)
-COLOR_MEDIAN = "#21618C" # Steel Blue (Blue)
-COLOR_MODE = "#B7950B"   # Dark Ochre (Gold)
+colors = {'Female': '#984ea3', 'Male': '#ff7f00'}
 
-BINS = 40 
+sns.set_theme(style="white", rc={"axes.facecolor": (0, 0, 0, 0)})
 
-# PLOS CB Style Settings
-plt.rcParams['font.family'] = 'sans-serif'
-plt.rcParams['font.sans-serif'] = ['Arial', 'Helvetica', 'DejaVu Sans']
-plt.rcParams['font.size'] = 10         
-plt.rcParams['axes.labelsize'] = 10    
-plt.rcParams['xtick.labelsize'] = 9   
-plt.rcParams['ytick.labelsize'] = 9
-plt.rcParams['legend.fontsize'] = 8    
+fig, axes = plt.subplots(2, 3, figsize=(7.5, 5.5))
+axes = axes.flatten()
 
-# --- Core Functions ---
-
-def load_and_merge_data(params_path, stats_path, params_to_keep):
-    """
-    Loads and merges parameter data with behavioral stats, safely filtering for baseline.
-    """
-    missing_files = [p.name for p in [params_path, stats_path] if not p.exists()]
-    if missing_files:
-        raise FileNotFoundError(f"Missing input files in 'data' folder: {', '.join(missing_files)}")
-
-    # 1. Load Parameters
-    df_param = pd.read_csv(params_path)
+# ---------------------------------------------------------
+# 5. Ridgeline Generation (Viewport Clipping + MEAN Anchor)
+# ---------------------------------------------------------
+for idx, p in enumerate(params):
+    ax = axes[idx]
     
-    if 'subject_year' in df_param.columns:
-        df_param = df_param.rename(columns={"subject_year": "year"})
+    p_min = df_merged[p].min()
+    p_max = df_merged[p].max()
+    pad = (p_max - p_min) * 0.15
     
-    # Force string for merging
-    df_param['year'] = df_param['year'].astype(str)
-    
-    # Pivot logic using pivot_table to handle duplicates gracefully
-    if 'index' in df_param.columns:
-        df_pivot = df_param.pivot_table(index=['subject_id', 'year'], columns='index', values='mean').reset_index()
-    elif 'param' in df_param.columns:
-        df_pivot = df_param.pivot_table(index=['subject_id', 'year'], columns='param', values='mean').reset_index()
+    if p in ['q_d', 'q_s']:
+        view_min = max(0.0, p_min - pad)
+        view_max = min(1.0, p_max + pad)
     else:
-        raise ValueError("Cannot figure out pivot column (expected 'index' or 'param').")
+        view_min = max(0.0, p_min - pad)
+        view_max = p_max + pad
         
-    df_pivot['subject_id'] = df_pivot['subject_id'].str.replace('NDAR_', '', regex=False)
-    df_pivot.columns.name = None
+    x_eval = np.linspace(p_min - pad*2, p_max + pad*2, 1000)
     
-    # 2. Load Stats
-    df_stats = pd.read_csv(stats_path)
-    df_stats['year'] = df_stats['year'].astype(str)
+    mask = (x_eval >= view_min) & (x_eval <= view_max)
+    x_plot = x_eval[mask]
     
-    # 3. Merge
-    df_merged = pd.merge(df_stats, df_pivot, on=['subject_id', 'year'], how='inner')
+    max_h = 0
+    kdes = {}
+    means = {}
     
-    # 4. Filter for Baseline
-    df_baseline = df_merged[df_merged['year'] == 'baseline'].copy()
+    for g in labels:
+        kdes[g] = {}
+        means[g] = {}
+        for s in ['Female', 'Male']:
+            data = df_merged[(df_merged['adhd_bin'] == g) & (df_merged['sex'] == s)][p].dropna()
+            if len(data) > 2:
+                kde = gaussian_kde(data)
+                y_plot = kde(x_eval)[mask]
+                max_h = max(max_h, y_plot.max())
+                kdes[g][s] = y_plot
+                means[g][s] = data.mean() 
+                
+    spacing = max_h * 0.65 
     
-    # 5. Drop NA only across parameters we actually want to plot
-    avail_cols = [c for c in params_to_keep if c in df_baseline.columns]
-    df_final = df_baseline.dropna(subset=avail_cols).copy()
-    
-    print(f"Data Loaded. Subjects (Baseline): {len(df_final)}")
-    return df_final
-
-def plot_param_vs_adhd(df, params, adhd_col, output_path):
-    """
-    Generates a 2x3 grid showing regressions between parameters and ADHD scores.
-    """
-    nrows, ncols = 2, 3
-    fig, axes = plt.subplots(nrows, ncols, figsize=(8, 5))
-    axes = axes.flatten()
-
-    for i, param in enumerate(params):
-        ax = axes[i]
+    for i, g in enumerate(labels):
+        offset = (len(labels) - 1 - i) * spacing  
+        z_order = i + 2 
         
-        if param not in df.columns or adhd_col not in df.columns:
-            ax.axis('off')
-            continue
-            
-        temp_df = df.dropna(subset=[param, adhd_col])
-        if temp_df.empty:
-            ax.axis('off')
-            continue
-
-        label = PARAM_DISPLAY_NAMES.get(param, param)
+        ax.axhline(offset, color='lightgray', linewidth=0.5, zorder=z_order - 0.5)
         
-        # 使用 regplot: 增加 y_jitter 防止整数点重叠，使用极低透明度
-        sns.regplot(
-            data=temp_df, 
-            x=param, 
-            y=adhd_col, 
-            ax=ax,
-            scatter_kws={'alpha': 0.05, 's': 5, 'color': FILL_COLOR}, # 半透明小点
-            line_kws={'color': COLOR_MEAN, 'linewidth': 2},           # 醒目的红色回归线
-            y_jitter=0.2  # 关键：让 0-14 的整数在 Y 轴上微微散开
-        )
-
-        ax.set_xlabel(label, labelpad=5)
+        if idx % 3 == 0:
+            text_x = view_min - (view_max - view_min) * 0.05
+            ax.text(text_x, offset + spacing * 0.15, g, 
+                    ha='right', va='bottom', fontsize=9, color='black', zorder=10)
+            
+            if i == 0:
+                ax.text(text_x, offset + spacing * 1.1, "ADHD Score", 
+                        ha='right', va='bottom', fontsize=9, fontweight='bold', color='black', zorder=10)
         
-        if param.startswith('q_'):
-            ax.set_xlim(0, 1)
-
-        # 统一 Y 轴，只在左侧显示 Label
-        ax.set_ylim(-1, 15) # 适应 0-14 的分数
-        if i % ncols == 0:
-            ax.set_ylabel("ADHD Score")
-        else:
-            ax.set_ylabel("")
-
-        sns.despine(ax=ax)
-
-    # 隐藏多余子图
-    for j in range(len(params), len(axes)):
-        axes[j].set_visible(False)
-
-    plt.tight_layout()
-    plt.subplots_adjust(wspace=0.25, hspace=0.35)
-    plt.savefig(output_path, dpi=300, bbox_inches='tight')
-    print(f"\nRegression plot saved to: {output_path}")
-
-# --- Main Execution ---
-
-def main():
-    try:
-        df = load_and_merge_data(PARAMS_CSV, STATS_CSV, PLOT_PARAMS)
-        if df is not None and not df.empty:
+        y_dict = {}
+        for s in ['Female', 'Male']:
+            if s in kdes[g]:
+                y = kdes[g][s]
+                y_dict[s] = y
+                y_drawn = y + offset
+                ax.fill_between(x_plot, offset, y_drawn, facecolor=colors[s], alpha=0.6, zorder=z_order)
+                
+        if 'Female' in y_dict and 'Male' in y_dict:
+            y_inter = np.minimum(y_dict['Female'], y_dict['Male']) + offset
+            ax.fill_between(x_plot, offset, y_inter, facecolor='#cccccc', alpha=0.95, zorder=z_order + 0.05)
             
-            
-            plot_param_vs_adhd(df, PLOT_PARAMS, 'adhd', OUT_DIR / OUTPUT_PLOT)
-            
-            
-        else:
-            print("Warning: Dataset is empty after processing. No plot generated.")
-            
-    except Exception as e:
-        print(f"An error occurred: {e}")
-        traceback.print_exc()
+        for s in ['Female', 'Male']:
+            if s in kdes[g]:
+                y_drawn = kdes[g][s] + offset
+                ax.plot(x_plot, y_drawn, color='w', linewidth=0.8, zorder=z_order + 0.1)
+                
+                mean_val = means[g][s]
+                if view_min <= mean_val <= view_max: 
+                    mean_idx = np.abs(x_plot - mean_val).argmin()
+                    mean_y = y_drawn[mean_idx]
+                    ax.plot([mean_val, mean_val], [offset, mean_y], color=colors[s], 
+                            linestyle='--', linewidth=0.8, zorder=z_order + 0.2)
 
-if __name__ == "__main__":
-    main()
+    ax.set_title(titles[idx], fontsize=10, fontweight='normal', pad=10)
+    ax.set_yticks([]) 
+    ax.set_xlabel('') 
+    
+    ax.spines['left'].set_visible(False)
+    ax.spines['right'].set_visible(False)
+    ax.spines['top'].set_visible(False)
+    ax.spines['bottom'].set_linewidth(0.5)
+    ax.spines['bottom'].set_color('gray')
+    
+    ax.set_xlim(view_min, view_max)
+    
+    ax.tick_params(axis='x', labelsize=8, color='gray', width=0.5, length=3, pad=3)
+    
+    if p in ['q_d', 'q_s']:
+        ax.xaxis.set_major_formatter(FormatStrFormatter('%.1f'))
+
+# ---------------------------------------------------------
+# 6. Global Legend & Layout Adjustment
+# ---------------------------------------------------------
+legend_elements = [
+    Patch(facecolor=colors['Female'], alpha=0.6, edgecolor='w', label='Female'),
+    Patch(facecolor=colors['Male'], alpha=0.6, edgecolor='w', label='Male'),
+    Patch(facecolor='#cccccc', alpha=0.95, edgecolor='none', label='Overlap')
+]
+
+fig.legend(handles=legend_elements, loc='upper center', bbox_to_anchor=(0.5, 1.01), 
+           ncol=3, fontsize=9, frameon=False)
+
+plt.subplots_adjust(top=0.90, bottom=0.08, left=0.15, right=0.95, hspace=0.3, wspace=0.20)
+
+output_filepath = OUT_DIR / 'Fig_Ridgelines_PLOS_2x3_KDE_CleanHeader.png'
+plt.savefig(output_filepath, dpi=300, bbox_inches='tight', transparent=False)
+print(f"Plot successfully saved to: {output_filepath}")
