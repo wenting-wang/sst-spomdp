@@ -185,6 +185,6 @@ fig.legend(handles=legend_elements, loc='upper center', bbox_to_anchor=(0.5, 1.0
 
 plt.subplots_adjust(top=0.90, bottom=0.08, left=0.15, right=0.95, hspace=0.3, wspace=0.20)
 
-output_filepath = OUT_DIR / 'Fig_Ridgelines_PLOS_2x3_KDE_CleanHeader.png'
+output_filepath = OUT_DIR / 'fig_parameters_adhd.png'
 plt.savefig(output_filepath, dpi=300, bbox_inches='tight', transparent=False)
 print(f"Plot successfully saved to: {output_filepath}")
