@@ -1,178 +1,160 @@
 import numpy as np
-import pandas as pd
-import matplotlib.pyplot as plt
-from core.models import POMDP
-from core import simulation
 
-# ==========================================
-# 1. RDEX-ABCD 模拟器
-# ==========================================
-def simulate_rdex_group_average(n_sims=30, n_trials_per_ssd=200):
-    params = {
-        't0': 0.137, 'B': 1.417, 'v_plus': 3.285, 'v_minus': 0.401, 
-        'v0': 2.713, 'g': 2.953, 'mu': 0.229, 'sigma': 0.076, 
-        'tau': 0.030, 'p_gf': 0.027, 'p_tf': 0.037
-    }
-    ssds = [0.0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.6]
-    results = []
+class RDEX:
+    def __init__(self, params=None):
+        """
+        Initialize the RDEX-ABCD model.
+        If no params are provided, it defaults to the 600-person group average 
+        reported in Weigard et al. (2023).
+        NOTE: These base parameters are calibrated in SECONDS.
+        """
+        if params is None:
+            self.params = {
+                't0': 0.137,      # Go non-decision time (s)
+                'B': 1.417,       # Go evidence threshold
+                'v_plus': 3.285,  # Asymptotic Go match rate
+                'v_minus': 0.401, # Asymptotic Go mismatch rate
+                'v0': 2.713,      # Go processing speed at SSD = 0
+                'g': 2.953,       # Perceptual growth rate (linear slope)
+                'mu': 0.229,      # Stop ex-Gaussian normal mean (s)
+                'sigma': 0.076,   # Stop ex-Gaussian normal SD (s)
+                'tau': 0.030,     # Stop ex-Gaussian exponential mean (s)
+                'p_gf': 0.027,    # Probability of go failure
+                'p_tf': 0.037     # Probability of trigger failure
+            }
+        else:
+            self.params = params
 
-    for sim_id in range(n_sims):
-        for ssd in ssds:
-            for _ in range(n_trials_per_ssd):
-                v_m = min(params['v0'] + params['g'] * ssd, params['v_plus'])
-                v_mm = max(params['v0'] - params['g'] * ssd, params['v_minus'])
-                
-                
-                if np.random.rand() < params['p_gf']:
-                    go_time_m, go_time_mm = np.inf, np.inf
-                else:
-                    go_time_m = np.random.wald(params['B'] / v_m, params['B']**2)
-                    go_time_mm = np.random.wald(params['B'] / v_mm, params['B']**2)
-                
-                go_rt_raw = min(go_time_m, go_time_mm)
-                choice = 'correct' if go_time_m < go_time_mm else ('error' if go_time_mm < go_time_m else 'omission')
-                final_go_rt = params['t0'] + go_rt_raw if choice != 'omission' else np.inf
-                
-                if final_go_rt > 1.0:
-                    choice = 'omission'
-                    final_go_rt = np.inf
-                
-                if np.random.rand() < params['p_tf']:
-                    stop_runner_time = np.inf
-                else:
-                    stop_runner_time = max(0.05, np.random.normal(params['mu'], params['sigma']) + np.random.exponential(params['tau']))
-                
-                if final_go_rt <= ssd + stop_runner_time:
-                    response, rt = choice, final_go_rt
-                else:
-                    response, rt = 'inhibited', np.nan
-                    
-                results.append({'sim_id': sim_id, 'ssd': ssd, 'response': response, 'rt': rt})
-                
-    return pd.DataFrame(results)
-
-
-# ==========================================
-# 2. POMDP 真实个体聚合模拟
-# ==========================================
-def get_pomdp_robust_group_data(csv_path, n_subjects=20, n_trials_per_subj=200):
-    df_all = pd.read_csv(csv_path)
-    all_subject_ids = df_all['subject_id'].unique()
-    
-    # 确保采样人数不超过实际存在的人数
-    n_sampled = min(n_subjects, len(all_subject_ids))
-    sampled_ids = np.random.choice(all_subject_ids, n_sampled, replace=False)
-    
-    all_rows = []
-    step_size_sec = 0.025
-    ssds_sec = [0.0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.6]
-    
-    print(f"正在从 CSV 加载 {n_sampled} 个个体的参数并模拟...")
-    
-    for sid in sampled_ids:
-        subj_params_df = df_all[df_all['subject_id'] == sid]
-        p_dict = subj_params_df.set_index('index')['mean'].to_dict()
+    def simu_trial(self, true_go_state, true_stop_state, ssd_ms=None, verbose=False):
+        """
+        Simulate a single trial of the RDEX-ABCD task.
         
-        # 补充 FIXED_PARAMS (CSV中已包含，这步作为安全兜底)
-        pomdp = POMDP(**p_dict)
-        pomdp.value_iteration_tensor()
+        Returns:
+            tuple: (result, rt_ms, ssd_ms, is_correct)
+                   RT is returned in ms. Missing responses are marked as np.nan.
+        """
+        p = self.params
         
-        for ssd_sec in ssds_sec:
-            ssd_steps = int(round(ssd_sec / step_size_sec))
-            for _ in range(n_trials_per_subj):
-                true_go_state = np.random.choice(['left', 'right'])
-                out = simulation.simu_trial(pomdp, true_go_state, 'stop', ssd=ssd_steps, verbose=False)
-                
-                result, rt_steps, _, is_correct = out
-                rt_sec = rt_steps * step_size_sec if rt_steps is not None else np.nan
-                
-                if (not np.isnan(rt_sec)) and (rt_sec > 1.0):
-                    result = 'SS'
-                    rt_sec = np.nan
-                
-                if result == 'SS': 
-                    response = 'inhibited'
-                elif result == 'SE': 
-                    response = 'correct' if is_correct else 'error'
-                else: 
-                    continue
-                    
-                all_rows.append({'sim_id': sid, 'ssd': ssd_sec, 'response': response, 'rt': rt_sec})
-                
-    return pd.DataFrame(all_rows)
-
-
-# ==========================================
-# 3. 画出带 Error Bars 的综合对比图
-# ==========================================
-def plot_comprehensive_ppc(rdex_df, pomdp_df):
-    fig, axes = plt.subplots(1, 3, figsize=(15, 4.5))
-    plt.rcParams['font.sans-serif'] = ['Arial']
-    
-    def calc_metrics_with_error(df):
-        grouped = df.groupby(['sim_id', 'ssd'])
+        # 1. Context Independence Violation Mechanism
+        if true_stop_state == 'stop' and ssd_ms is not None:
+            ssd_sec = ssd_ms / 1000.0
+            v_m = min(p['v0'] + p['g'] * ssd_sec, p['v_plus'])
+            v_mm = max(p['v0'] - p['g'] * ssd_sec, p['v_minus'])
+        else:
+            ssd_sec = np.inf
+            v_m = p['v_plus']
+            v_mm = p['v_minus']
+            
+        # 2. Go Process
+        if np.random.rand() < p['p_gf']:
+            go_time_m, go_time_mm = np.inf, np.inf
+        else:
+            go_time_m = np.random.wald(p['B'] / v_m, p['B']**2)
+            go_time_mm = np.random.wald(p['B'] / v_mm, p['B']**2)
         
-        acc_sim = df[df['response'].isin(['correct', 'error'])].groupby(['sim_id', 'ssd']).apply(
-            lambda x: (x['response'] == 'correct').mean()
-        ).unstack('sim_id')
+        go_rt_raw = min(go_time_m, go_time_mm)
         
-        presp_sim = 1 - grouped.apply(lambda x: (x['response'] == 'inhibited').mean()).unstack('sim_id')
+        if go_time_m < go_time_mm:
+            is_correct = True
+        elif go_time_mm < go_time_m:
+            is_correct = False
+        else:
+            is_correct = False # Tie / Omission
+            
+        final_go_rt = p['t0'] + go_rt_raw if go_rt_raw != np.inf else np.inf
         
-        rt_sim = df[df['response'].isin(['correct', 'error'])].groupby(['sim_id', 'ssd'])['rt'].median().unstack('sim_id')
+        # Preprocessing exclusion rule (> 1s is treated as an omission)
+        if final_go_rt > 1.0:
+            final_go_rt = np.inf
+            is_correct = False
+            
+        # 3. Stop Process & The Race
+        if true_stop_state == 'stop':
+            if np.random.rand() < p['p_tf']:
+                stop_runner_time = np.inf
+            else:
+                exg_sample = np.random.normal(p['mu'], p['sigma']) + np.random.exponential(p['tau'])
+                stop_runner_time = max(0.05, exg_sample)
+            
+            if final_go_rt <= ssd_sec + stop_runner_time:
+                result = 'SE' # Stop Error (Signal Respond)
+                rt_sec = final_go_rt
+            else:
+                result = 'SS' # Stop Success (Inhibited)
+                rt_sec = np.nan
+        else:
+            if final_go_rt == np.inf:
+                result = 'GM' # Go Miss
+                rt_sec = np.nan
+            elif is_correct:
+                result = 'GS' # Go Success
+                rt_sec = final_go_rt
+            else:
+                result = 'GE' # Go Error
+                rt_sec = final_go_rt
+
+        rt_ms = rt_sec * 1000.0 if not np.isnan(rt_sec) else np.nan
         
-        return {
-            'acc': (acc_sim.mean(axis=1), acc_sim.sem(axis=1)),
-            'presp': (presp_sim.mean(axis=1), presp_sim.sem(axis=1)),
-            'rt': (rt_sim.mean(axis=1), rt_sim.sem(axis=1))
-        }
-    
-    rdex_metrics = calc_metrics_with_error(rdex_df)
-    pomdp_metrics = calc_metrics_with_error(pomdp_df) 
-    
-    # 【修复陷阱2】：让每条线使用自己真实的 index (SSD)，防止因缺失 SSD 导致报错
-    def plot_with_error(ax, mean_series, sem_series, color, marker, label, ls='-'):
-        # 丢掉可能存在的全是 NaN 的点
-        valid_mean = mean_series.dropna()
-        valid_sem = sem_series.loc[valid_mean.index]
-        ax.errorbar(valid_mean.index.values, valid_mean.values, yerr=valid_sem.values, 
-                    marker=marker, color=color, linestyle=ls, 
-                    linewidth=2 if ls=='-' else 1.5, capsize=3, label=label, markersize=6)
+        if verbose:
+            return (result, rt_ms, ssd_ms, is_correct, go_time_m, go_time_mm)
+        else:
+            return (result, rt_ms, ssd_ms, is_correct)
 
-    # 图 1: Choice accuracy
-    plot_with_error(axes[0], rdex_metrics['acc'][0], rdex_metrics['acc'][1], 'gray', 'o', 'RDEX-ABCD (Parametric)', '--')
-    plot_with_error(axes[0], pomdp_metrics['acc'][0], pomdp_metrics['acc'][1], '#D81B60', 's', 'POMDP (Mechanistic)')
-    axes[0].set_title("Choice Accuracy by SSD", fontweight='bold')
-    axes[0].set_ylabel("Accuracy Rate")
-    axes[0].set_ylim(0.45, 1.05)
-    
-    # 图 2: Inhibition Function
-    plot_with_error(axes[1], rdex_metrics['presp'][0], rdex_metrics['presp'][1], 'gray', 'o', '', '--')
-    plot_with_error(axes[1], pomdp_metrics['presp'][0], pomdp_metrics['presp'][1], '#D81B60', 's', '')
-    axes[1].set_title("Absolute Inhibition Function", fontweight='bold')
-    axes[1].set_ylabel("p(respond)")
-    axes[1].set_ylim(0.0, 1.05)
-    
-    # 图 3: Signal-Respond RT
-    plot_with_error(axes[2], rdex_metrics['rt'][0], rdex_metrics['rt'][1], 'gray', 'o', '', '--')
-    plot_with_error(axes[2], pomdp_metrics['rt'][0], pomdp_metrics['rt'][1], '#D81B60', 's', '')
-    axes[2].set_title("Signal-Respond RTs", fontweight='bold')
-    axes[2].set_ylabel("Median RT (s)")
-    
-    for ax in axes:
-        ax.set_xlabel("SSD (seconds)")
-        ax.spines['top'].set_visible(False)
-        ax.spines['right'].set_visible(False)
-        ax.set_xlim(-0.02, 0.65)
-    
-    fig.legend(loc='lower center', bbox_to_anchor=(0.5, -0.05), ncol=2, frameon=False, fontsize=12)
-    plt.tight_layout()
-    plt.savefig('POMDP_vs_RDEX.png', dpi=300, bbox_inches='tight')
-    print("\n图表已保存: POMDP_vs_RDEX.png")
+    def simu_task(self, verbose=False):
+        """
+        Simulate a full SST session of 360 trials with dynamic SSD staircase adjustment.
+        """
+        n_trial = 360
+        outcomes = []
+        current_ssd_ms = 50
+        first_ssd = True
+        last_stop_result = None
 
-# --- 执行 ---
-file = '/Users/w/sst-hdbm-mac/params_posteriors_6p_v2.csv'
-rdex_data = simulate_rdex_group_average(n_sims=30, n_trials_per_ssd=200)
-# 取 20 个个体进行聚合
-pomdp_data = get_pomdp_robust_group_data(file, n_subjects=30, n_trials_per_subj=200)
-plot_comprehensive_ppc(rdex_data, pomdp_data)
+        for _ in range(n_trial):
+            true_go_state = np.random.choice(['left', 'right'])
+            true_stop_state = np.random.choice(['nonstop', 'stop'], p=[5/6, 1/6])
 
+            if true_stop_state == 'stop':
+                if first_ssd:
+                    current_ssd_ms = 50
+                    first_ssd = False
+                elif last_stop_result == 'SS':
+                    current_ssd_ms = min(current_ssd_ms + 50, 850)
+                elif last_stop_result == 'SE':
+                    current_ssd_ms = max(current_ssd_ms - 50, 50)
+                trial_ssd_ms = current_ssd_ms
+            else:
+                trial_ssd_ms = None
+
+            trial_outcome = self.simu_trial(true_go_state, true_stop_state, ssd_ms=trial_ssd_ms, verbose=verbose)
+            outcomes.append(trial_outcome)
+
+            if true_stop_state == 'stop':
+                last_stop_result = trial_outcome[0] 
+
+        return outcomes
+
+# if __name__ == '__main__':
+#     model = RDEX()
+    
+#     print("--- Test 1: simu_trial ---")
+#     go_out = model.simu_trial(true_go_state='left', true_stop_state='nonstop')
+#     print(f"Go trial: {go_out}")
+    
+#     stop_out = model.simu_trial(true_go_state='right', true_stop_state='stop', ssd_ms=250)
+#     print(f"Stop trial (SSD=250ms): {stop_out}")
+    
+#     print("\n--- Test 2: simu_task ---")
+#     task_outcomes = model.simu_task()
+#     print(f"Total trials simulated: {len(task_outcomes)}")
+    
+#     print("\nFirst 5 Stop trials (Checking SSD staircase):")
+#     stop_count = 0
+#     for trial in task_outcomes:
+#         result, rt_ms, ssd_ms, is_correct = trial
+#         # if result in ['SS', 'SE']:
+#         if result in ['GS', 'GE', 'GM', 'SS', 'SE']:
+#             print(f"Result: {result:2s} | RT: {str(rt_ms)[:6]:>6s} | SSD: {ssd_ms}")
+#             stop_count += 1
+#             if stop_count >= 20:
+#                 break
