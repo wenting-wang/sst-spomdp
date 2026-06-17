@@ -29,7 +29,6 @@ RAW_DATA_DIR = Path('/Users/w/Desktop/data/sst_valid_base')
 # PARAMS_CSV = Path('/Users/w/sst-hdbm-mac/params_posteriors_6p_v2.csv')
 PARAMS_CSV = Path('/Users/w/sst-hdbm-mac/pomdp_v2/params_posteriors_6p_v3.csv')
 # 你的 PPC 距离评估结果 (用来挑选 3 个代表性被试，如果没有请设为 None，代码会随机挑)
-# PPC_METRICS_CSV = Path('/Users/w/sst-hdbm-mac/ppc_metrics_6p_v2.csv') 
 PPC_METRICS_CSV = Path('/Users/w/sst-hdbm-mac/pomdp_v2/ppc_metrics_6p_v3.csv')
 
 OUTPUT_IMAGE = Path('./fig_ppc_pomdp_vs_rdex_old.png')
@@ -202,11 +201,11 @@ def get_subject_params(params_file, subject_id):
     
     # M6.2 模型的固定参数
     fixed_params = {
+        "inv_temp": 59.93,
+        "q_s_n": 0.22,
         "rate_stop_trial": 1.0 / 6.0,
-        "q_s_n": 0.1984,                 
-        "cost_go_missing": 14.6324,      
-        "q_d_n": 0.1061,                 
-        "inv_temp": 38.9977 
+        "q_d_n": 0.1370,
+        "cost_go_missing": 2.2687
     }
     for k, v in fixed_params.items():
         if k not in p_dict: p_dict[k] = v
@@ -248,7 +247,7 @@ def plot_comparison(subjects, raw_data_dir, params_file, output_path):
         if df_obs is None: continue
         
         params = get_subject_params(params_file, sid)
-        print(f"   🤖 正在生成 POMDP (M6.2) 预测曲线...")
+        print(f"   🤖 正在生成 POMDP (M6.3) 预测曲线...")
         df_pomdp = run_pomdp_multi(params, n_repeat=N_REPEAT)
 
         # A: 行为比例
