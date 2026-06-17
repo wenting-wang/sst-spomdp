@@ -17,7 +17,7 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 PARAMS_CSV = DATA_DIR / "params_posteriors_6p_v3.csv" 
 STATS_CSV = DATA_DIR / "clinical_behavior.csv"
-OUTPUT_COMP_TEX = OUT_DIR / "tab_lm_params_behavior.tex"
+OUTPUT_COMP_TEX = OUT_DIR / "tab_lm_predictor.tex"
 
 # --- Feature Sets ---
 CLASSIC_METRICS = ['ssrt', 'mrt_gs', 'std_go_rt'] 
@@ -60,16 +60,18 @@ def load_and_prep_data(params_path, stats_path, params_to_keep, classic_to_keep)
 def build_comparison_latex(results_list, n_subjects):
     lines = [
         r"\begingroup",
-        r"    \renewcommand{\arraystretch}{1.2}",
+        r"    \renewcommand{\arraystretch}{1.0}",
+        r"    \setlength{\tabcolsep}{4pt}",
         r"    \footnotesize",
         r"    \begin{table}[H]",
         r"        \centering",
-        r"        \caption{\textbf{Regression Predictor Set Comparison}}",
-        r"        \label{tab:predictor_comparison}",
+        r"        \captionsetup{labelfont=bf}",
+        r"        \caption{\textbf{Regression predictor set comparison}}",
+        r"        \label{tab:predictor}",
         r"        \vspace{2mm}",
-        r"        \begin{tabular}{l l r r c c}",
+        r"        \begin{tabular}{l l r r c}",
         r"        \toprule",
-        r"        \textbf{Predictor Set} & \textbf{Included Variables} & \textbf{Adjusted $R^2$} & \textbf{BIC} & \textbf{$\Delta$ BIC} & \textbf{LRT $p$-value} \\",
+        r"        \textbf{Predictor Set} & \textbf{Variables} & \textbf{Adjusted $R^2$} & \textbf{BIC} & \textbf{LRT $p$-value} \\",
         r"        \midrule"
     ]
 
@@ -79,10 +81,6 @@ def build_comparison_latex(results_list, n_subjects):
         r2 = f"{res['adj_r2']:.4f}"
         bic = f"{res['bic']:.1f}"
         
-        delta_bic = f"{res['delta_bic']:.1f}"
-        if res['delta_bic'] == 0:
-            delta_bic = r"\textbf{0.0}"
-            
         p_val = res['lrt_p']
         if p_val == "---":
             p_str = p_val
@@ -91,16 +89,16 @@ def build_comparison_latex(results_list, n_subjects):
         else:
             p_str = f"{float(p_val):.3f}"
             
-        lines.append(rf"        {model_name} & {predictors} & {r2} & {bic} & {delta_bic} & {p_str} \\")
+        lines.append(rf"        {model_name} & {predictors} & {r2} & {bic} & {p_str} \\")
 
     lines.extend([
         r"        \bottomrule",
-        rf"        \multicolumn{{6}}{{p{{0.95\linewidth}}}}{{\footnotesize Note: $N={n_subjects:,}$. All regressions include Sex, IQ, and Medication status as baseline covariates. The Likelihood Ratio Test (LRT) compares the Combination against the Classic metrics to test for significant incremental variance explained by the POMDP parameters. $\Delta$ BIC is calculated relative to the lowest BIC value.}}"
         r"        \end{tabular}",
         r"    \end{table}",
         r"\endgroup"
     ])
     return "\n".join(lines)
+
 
 
 def main():
@@ -125,7 +123,7 @@ def main():
         lrt_p = anova_results['Pr(>F)'].iloc[1]
         
         models = [
-            {'name': 'Classic metrics', 'fit': fit_classic, 'predictors': 'SSRT, Mean Go RT, Go RT SD'},
+            {'name': 'Classic metrics', 'fit': fit_classic, 'predictors': 'SSRT, Go RT Mean, Go RT SD'},
             {'name': 'POMDP Model', 'fit': fit_pomdp, 'predictors': 'POMDP Parameters'},
             {'name': 'Combination', 'fit': fit_combined, 'predictors': 'Classic metrics + POMDP Parameters'}
         ]
