@@ -233,7 +233,7 @@ def build_main_latex_table(df_res, n_subjects):
         r"        \endfoot",      
         r"",
         r"        \bottomrule",
-        rf"        \multicolumn{{6}}{{l}}{{\footnotesize Note: $N={n_subjects:,}$. $^* p<.05$, $^{{**}} p<.01$, $^{{***}} p<.001$.}} \\",
+        rf"        \multicolumn{{6}}{{l}}{{\footnotesize \rule{0pt}{3ex}Note: $N={n_subjects:,}$. $^* p<.05$, $^{{**}} p<.01$, $^{{***}} p<.001$.}} \\",
         r"        \endlastfoot"   
     ]
 
@@ -290,7 +290,7 @@ def build_supp_latex_table(df_supp):
         r"        \multicolumn{5}{r}{{Continued on next page}} \\",
         r"        \endfoot",      
         r"        \bottomrule",
-        r"        \multicolumn{5}{l}{\footnotesize Note: $\Delta$BIC = 0 indicates the preferred model.} \\",
+        r"        \multicolumn{5}{l}{\footnotesize \rule{0pt}{3ex}Note: $\Delta$BIC = 0 indicates the preferred model.} \\",
         r"        \endlastfoot"   
     ]
 

@@ -68,7 +68,7 @@ titles = [
     r'$\tau$ (Non-decision Time)'
 ]
 
-colors = {'Female': '#984ea3', 'Male': '#ff7f00'}
+colors = {'Female': "#7f4189", 'Male': "#ce6802"}
 
 sns.set_theme(style="white", rc={"axes.facecolor": (0, 0, 0, 0)})
 
@@ -127,7 +127,7 @@ for idx, p in enumerate(params):
                     ha='right', va='bottom', fontsize=9, color='black', zorder=10)
             
             if i == 0:
-                ax.text(text_x, offset + spacing * 1.1, "ADHD Score", 
+                ax.text(text_x, offset + spacing * 1.1, "ADHD Scores", 
                         ha='right', va='bottom', fontsize=9, fontweight='bold', color='black', zorder=10)
         
         y_dict = {}
@@ -136,11 +136,11 @@ for idx, p in enumerate(params):
                 y = kdes[g][s]
                 y_dict[s] = y
                 y_drawn = y + offset
-                ax.fill_between(x_plot, offset, y_drawn, facecolor=colors[s], alpha=0.6, zorder=z_order)
+                ax.fill_between(x_plot, offset, y_drawn, facecolor=colors[s], alpha=0.75, zorder=z_order)
                 
         if 'Female' in y_dict and 'Male' in y_dict:
             y_inter = np.minimum(y_dict['Female'], y_dict['Male']) + offset
-            ax.fill_between(x_plot, offset, y_inter, facecolor='#cccccc', alpha=0.95, zorder=z_order + 0.05)
+            ax.fill_between(x_plot, offset, y_inter, facecolor="#dedede", alpha=0.95, zorder=z_order + 0.05)
             
         for s in ['Female', 'Male']:
             if s in kdes[g]:
@@ -175,9 +175,9 @@ for idx, p in enumerate(params):
 # 6. Global Legend & Layout Adjustment
 # ---------------------------------------------------------
 legend_elements = [
-    Patch(facecolor=colors['Female'], alpha=0.6, edgecolor='w', label='Female'),
-    Patch(facecolor=colors['Male'], alpha=0.6, edgecolor='w', label='Male'),
-    Patch(facecolor='#cccccc', alpha=0.95, edgecolor='none', label='Overlap')
+    Patch(facecolor=colors['Female'], alpha=0.75, edgecolor='w', label='Female'),
+    Patch(facecolor=colors['Male'], alpha=0.75, edgecolor='w', label='Male'),
+    Patch(facecolor='#dedede', alpha=0.95, edgecolor='none', label='Overlap')
 ]
 
 fig.legend(handles=legend_elements, loc='upper center', bbox_to_anchor=(0.5, 1.01), 
