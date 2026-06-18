@@ -21,39 +21,47 @@ sys.path.append(str(PROJECT_ROOT))
 
 from core.models import POMDP
 from core import simulation
-
 from rdex import RDEX
 
 # Paths
 PARAMS_CSV = Path('/Users/w/sst-hdbm-mac/sst-pomdp-main/data/params_posteriors_6p_v3.csv')
 RAW_DATA_DIR = Path('/Users/w/Desktop/data/sst_valid_base') 
 
-# Aesthetics
-COLOR_OBS = '#808080'      # Gray
-COLOR_POMDP = '#D81B60'    # Pink/Magenta
-COLOR_RDEX = '#1E88E5'     # Blue
-STYLE = {
-    "label_fontsize": 10, "title_fontsize": 11,
-    "axis_lw": 1.0, "marker_size": 5
-}
-plt.rcParams['font.family'] = 'sans-serif'
-plt.rcParams['font.sans-serif'] = ['Arial', 'Helvetica', 'DejaVu Sans']
+# PLOS CB Aesthetics
+COLOR_OBS = '#404040'      # Dark Gray
+COLOR_POMDP = '#008080'    # Teal
+COLOR_RDEX = '#D55E00'     # Vermilion
+
+# Dimensions & Global Thinner Styles
+FIG_SIZE = (7.5, 4.8)
+plt.rcParams.update({
+    'font.family': 'sans-serif',
+    'font.sans-serif': ['Arial', 'Helvetica', 'DejaVu Sans'],
+    'font.size': 8,
+    'axes.labelsize': 9,
+    'axes.titlesize': 9,
+    'legend.fontsize': 8,
+    'xtick.labelsize': 8,
+    'ytick.labelsize': 8,
+    'axes.linewidth': 0.6,
+    'lines.linewidth': 1.0
+})
+STYLE = {"marker_size": 3.5}
 
 # ==========================================
-# 1. Data Generation & Loading (Added sim_id & trial tracking)
+# 1. Data Generation & Loading
 # ==========================================
-def generate_pomdp_data(n_subjects=10, sessions_per_sub=3):
-    print(f"Loading POMDP M6.3 params and sampling {n_subjects} subjects...")
+def generate_pomdp_data(n_subjects=20, sessions_per_sub=5):
+    print(f"Loading POMDP params and sampling {n_subjects} subjects, {sessions_per_sub} sessions each...")
     df_params = pd.read_csv(PARAMS_CSV)
     unique_subs = df_params['subject_id'].unique()
-    sampled_subs = np.random.choice(unique_subs, n_subjects, replace=False)
+    sampled_subs = np.random.choice(unique_subs, min(n_subjects, len(unique_subs)), replace=False)
     
     all_trials = []
     for sub in sampled_subs:
         sub_df = df_params[df_params['subject_id'] == sub]
         p_dict = sub_df.set_index('index' if 'index' in sub_df.columns else 'param')['mean'].to_dict()
         
-        # Inject fixed parameters if missing
         fixed = {"inv_temp": 59.93, "q_s_n": 0.22, "rate_stop_trial": 1.0 / 6.0, "q_d_n": 0.1370, "cost_go_missing": 2.2687}
         for k, v in fixed.items():
             if k not in p_dict: p_dict[k] = v
@@ -67,7 +75,8 @@ def generate_pomdp_data(n_subjects=10, sessions_per_sub=3):
             for t, row in enumerate(session_outcomes):
                 all_trials.append({
                     'result': row[0], 'rt_steps': row[1], 'ssd_steps': row[2], 
-                    'is_correct': row[3], 'trial': t+1, 'sim_id': sim_id
+                    'is_correct': row[3], 'trial': t+1, 'sim_id': sim_id,
+                    'subject_id': sub 
                 })
             
     df = pd.DataFrame(all_trials)
@@ -76,7 +85,7 @@ def generate_pomdp_data(n_subjects=10, sessions_per_sub=3):
     df['model'] = 'POMDP'
     return df, sampled_subs
 
-def generate_rdex_data(n_sessions=10):
+def generate_rdex_data(n_sessions=100):
     print(f"Simulating {n_sessions} sessions for RDEX...")
     model = RDEX()
     all_trials = []
@@ -86,7 +95,8 @@ def generate_rdex_data(n_sessions=10):
         for t, row in enumerate(session_outcomes):
             all_trials.append({
                 'result': row[0], 'rt_ms': row[1], 'ssd_ms': row[2], 
-                'is_correct': row[3], 'trial': t+1, 'sim_id': sim_id
+                'is_correct': row[3], 'trial': t+1, 'sim_id': sim_id,
+                'subject_id': sim_id 
             })
             
     df = pd.DataFrame(all_trials)
@@ -123,7 +133,8 @@ def extract_empirical_data(sid, raw_data_dir):
                         
         obs_rows.append({
             'result': result, 'rt_ms': rt_ms_raw, 'ssd_ms': ssd_ms_raw, 
-            'is_correct': is_correct, 'trial': trial_counter, 'sim_id': sim_id
+            'is_correct': is_correct, 'trial': trial_counter, 'sim_id': sim_id,
+            'subject_id': sid 
         })
         trial_counter += 1
         
@@ -134,7 +145,7 @@ def load_observed_data(sampled_subs):
     all_obs = [df for df in all_obs if df is not None and not df.empty]
     if all_obs:
         df_obs = pd.concat(all_obs, ignore_index=True)
-        df_obs['model'] = 'Observed'
+        df_obs['model'] = 'Observation'
         return df_obs
     return None
 
@@ -144,106 +155,119 @@ def load_observed_data(sampled_subs):
 def clean_spines(ax):
     ax.spines['top'].set_visible(False)
     ax.spines['right'].set_visible(False)
-    ax.spines['left'].set_linewidth(STYLE['axis_lw'])
-    ax.spines['bottom'].set_linewidth(STYLE['axis_lw'])
 
-def plot_smoothed_kde(ax, df, res_type, color, bins_ms):
+def plot_rt_distribution(ax, df, res_type, name, color, bins_ms):
     subs = df[df['result'] == res_type]
     if subs.empty: return
-    densities = [np.histogram(grp['rt_ms'].dropna(), bins=bins_ms, density=True)[0] 
-                 for _, grp in subs.groupby('sim_id')]
-    if not densities: return
     
-    mean_dens = np.mean(densities, axis=0)
-    std_dens = np.std(densities, axis=0)
-    x_centers = (bins_ms[:-1] + bins_ms[1:]) / 2
-    
-    smooth_mean = gaussian_filter1d(mean_dens, 1.0)
-    smooth_std = gaussian_filter1d(std_dens, 1.0)
-    
-    ax.plot(x_centers, smooth_mean, color=color, lw=2)
-    ax.fill_between(x_centers, smooth_mean - smooth_std, smooth_mean + smooth_std, color=color, alpha=0.15)
+    if name == 'Observation':
+        ax.hist(subs['rt_ms'].dropna(), bins=bins_ms, density=True, 
+                color=color, alpha=0.35, edgecolor='none', zorder=1)
+    else:
+        densities = [np.histogram(grp['rt_ms'].dropna(), bins=bins_ms, density=True)[0] 
+                     for _, grp in subs.groupby('sim_id')]
+        if not densities: return
+        
+        mean_dens = np.mean(densities, axis=0)
+        std_dens = np.std(densities, axis=0)
+        x_centers = (bins_ms[:-1] + bins_ms[1:]) / 2
+        
+        smooth_mean = gaussian_filter1d(mean_dens, 1.0)
+        smooth_std = gaussian_filter1d(std_dens, 1.0)
+        
+        ax.plot(x_centers, smooth_mean, color=color, lw=1.0, alpha=0.9, zorder=2)
+        ax.fill_between(x_centers, smooth_mean - smooth_std, smooth_mean + smooth_std, 
+                        color=color, alpha=0.2, zorder=2, edgecolor='none')
 
 def plot_comparison(df_pomdp, df_rdex, df_obs=None):
-    fig, axs = plt.subplots(2, 3, figsize=(16, 10), constrained_layout=True)
+    fig, axs = plt.subplots(2, 3, figsize=FIG_SIZE, constrained_layout=True)
     datasets = [('POMDP', df_pomdp, COLOR_POMDP), ('RDEX', df_rdex, COLOR_RDEX)]
     if df_obs is not None:
-        datasets.insert(0, ('Observed', df_obs, COLOR_OBS))
+        datasets.insert(0, ('Observation', df_obs, COLOR_OBS))
 
     df_all = pd.concat([df for _, df, _ in datasets], ignore_index=True)
     palette = {name: color for name, _, color in datasets}
 
-    # Plot 1: Outcome Proportions (GS, GE, GM, SS, SE)
+    # Plot 1: Outcome Proportions
     ax = axs[0, 0]
     outcomes = ['GS', 'GE', 'GM', 'SS', 'SE']
     prop_data = []
+    
     for name, df, _ in datasets:
-        for sim_id, grp in df.groupby('sim_id'):
+        session_props = []
+        for (sim_id, sub_id), grp in df.groupby(['sim_id', 'subject_id']):
             counts = grp['result'].value_counts(normalize=True)
             for o in outcomes:
-                prop_data.append({'Model': name, 'Outcome': o, 'Proportion': counts.get(o, 0)})
+                session_props.append({'subject_id': sub_id, 'Outcome': o, 'Proportion': counts.get(o, 0)})
+        
+        df_sess = pd.DataFrame(session_props)
+        df_sub = df_sess.groupby(['subject_id', 'Outcome'])['Proportion'].mean().reset_index()
+        df_sub['Model'] = name
+        prop_data.append(df_sub)
                 
-    sns.barplot(data=pd.DataFrame(prop_data), x='Outcome', y='Proportion', hue='Model', 
-                palette=palette, ax=ax, capsize=0.1, errwidth=1.5, ci='sd')
-    ax.set_title("Behavioral Proportions")
-    ax.set_ylabel("Probability")
+    sns.barplot(data=pd.concat(prop_data, ignore_index=True), x='Outcome', y='Proportion', hue='Model', 
+                palette=palette, ax=ax, capsize=0.08, errorbar='se', alpha=0.8, 
+                err_kws={'linewidth': 0.8}, linewidth=0,
+                order=['GS', 'GE', 'GM', 'SS', 'SE'])  # 强制按指定顺序绘图
+    
+    ax.set_title("Outcome Proportions")
+    ax.set_ylabel("Proportions")
+    ax.set_xlabel("")
     ax.get_legend().remove()
     clean_spines(ax)
 
-    # Plot 2 & 3: RT Distributions (GS and SE)
+    # Plot 2 & 3: RT Distributions
     bins_ms = np.linspace(0, 1000, 41)
     for col_idx, res_type in enumerate(['GS', 'SE']):
         ax = axs[0, col_idx + 1]
         for name, df, color in datasets:
-            plot_smoothed_kde(ax, df, res_type, color, bins_ms)
-        ax.set_title(f"{res_type} RT Distribution")
+            plot_rt_distribution(ax, df, res_type, name, color, bins_ms)
+            
+        # ax.set_title(f"{res_type} RT Distribution")
+        ax.set_title(f"{'Go Success' if res_type == 'GS' else 'Stop Error'} RT Distribution")
         ax.set_xlabel("RT (ms)")
         ax.set_ylabel("Density")
         ax.set_xlim(0, 1000)
+        ax.set_ylim(bottom=0)  # 强制 Y 轴从 0 开始
         clean_spines(ax)
 
     # Plot 4: SSD Staircase Trajectory
     ax = axs[1, 0]
     if df_obs is not None:
-        ax.scatter(df_obs['trial'], df_obs['ssd_ms'], color=COLOR_OBS, s=3, alpha=0.3, zorder=1)
+        ax.scatter(df_obs['trial'], df_obs['ssd_ms'], color=COLOR_OBS, s=1.5, alpha=0.3, zorder=1)
         
     for name, df, color in datasets:
-        if name == 'Observed': continue
+        if name == 'Observation': continue
         df_sim = df.copy()
         df_sim['ssd_filled'] = df_sim.groupby('sim_id')['ssd_ms'].ffill()
         for i, (_, sub) in enumerate(df_sim.groupby('sim_id')):
-            if i < 3:  # Plot 3 representative traces per model
-                ax.step(sub['trial'], sub['ssd_filled'], color=color, alpha=0.7, lw=1.2, where='post', zorder=2)
+            if i < 3: 
+                ax.step(sub['trial'], sub['ssd_filled'], color=color, alpha=0.6, lw=0.8, where='post', zorder=2)
                 
-    ax.set_title("SSD Trajectories")
+    ax.set_title("SSD Staircases")
     ax.set_xlabel("Trial")
     ax.set_ylabel("SSD (ms)")
     ax.set_ylim(-25, 850)
+    ax.set_xticks([1, 120, 240, 360])
     clean_spines(ax)
 
-    # Helper for lineplots to handle sparse bins gracefully
     def prepare_lineplot_data(df_full, filter_col, value_col):
         plot_df = []
-        # FIX: Iterate over the models inside the explicitly passed df_full, 
-        # instead of the raw global 'datasets' list.
         for name in df_full['model'].unique():
             df_model = df_full[df_full['model'] == name].copy()
             df_filtered = df_model.dropna(subset=['ssd_ms', filter_col]).copy()
-            
-            # Round SSDs to nearest 25ms to group properly
             df_filtered['ssd_bin'] = (np.round(df_filtered['ssd_ms'] / 25.0) * 25.0)
             
-            # Aggregate per sim_id first to get valid error bars across subjects/simulations
-            agg = df_filtered.groupby(['sim_id', 'ssd_bin'])[value_col].mean().reset_index()
+            sub_agg = df_filtered.groupby(['subject_id', 'ssd_bin'])[value_col].mean().reset_index()
             
-            # Filter out bins with too few simulations contributing
-            bin_counts = agg['ssd_bin'].value_counts()
+            bin_counts = sub_agg['ssd_bin'].value_counts()
             valid_bins = bin_counts[bin_counts >= 3].index 
-            agg = agg[agg['ssd_bin'].isin(valid_bins)]
-            agg['Model'] = name
-            plot_df.append(agg)
+            sub_agg = sub_agg[sub_agg['ssd_bin'].isin(valid_bins)]
+            sub_agg['Model'] = name
+            plot_df.append(sub_agg)
             
         return pd.concat(plot_df, ignore_index=True) if plot_df else pd.DataFrame()
+
     # Plot 5: Inhibition Function P(SS)
     ax = axs[1, 1]
     df_stop = df_all[df_all['result'].isin(['SS', 'SE'])].copy()
@@ -251,11 +275,15 @@ def plot_comparison(df_pomdp, df_rdex, df_obs=None):
     plot_data_inhibition = prepare_lineplot_data(df_stop, 'result', 'is_ss')
     
     sns.lineplot(data=plot_data_inhibition, x='ssd_bin', y='is_ss', hue='Model', 
-                 palette=palette, marker='o', err_style='bars', errorbar='sd', ax=ax, markersize=STYLE['marker_size'])
-    ax.set_title("Inhibition Function")
+                 palette=palette, marker='o', errorbar='se', err_style='band', 
+                 err_kws={'alpha': 0.2, 'linewidth': 0}, ax=ax, 
+                 markersize=STYLE['marker_size'], linewidth=1.0, alpha=0.9)
+                 
+    ax.set_title("Stop Accuracy across SSD")
     ax.set_xlabel("SSD (ms)")
     ax.set_ylabel("P(Stop Success)")
     ax.set_ylim(-0.05, 1.05)
+    ax.set_xticks([0, 200, 400, 600, 800])
     ax.get_legend().remove()
     clean_spines(ax)
 
@@ -265,26 +293,32 @@ def plot_comparison(df_pomdp, df_rdex, df_obs=None):
     plot_data_se_rt = prepare_lineplot_data(df_se, 'rt_ms', 'rt_ms')
     
     sns.lineplot(data=plot_data_se_rt, x='ssd_bin', y='rt_ms', hue='Model', 
-                 palette=palette, marker='o', err_style='bars', errorbar='sd', ax=ax, markersize=STYLE['marker_size'])
+                 palette=palette, marker='o', errorbar='se', err_style='band', 
+                 err_kws={'alpha': 0.2, 'linewidth': 0}, ax=ax, 
+                 markersize=STYLE['marker_size'], linewidth=1.0, alpha=0.9)
+                 
     ax.set_title("Stop Error RT across SSD")
     ax.set_xlabel("SSD (ms)")
     ax.set_ylabel("Mean RT (ms)")
+    ax.set_xticks([0, 200, 400, 600, 800])
     ax.get_legend().remove()
     clean_spines(ax)
 
     # Global Legend
-    legend_elements = [Patch(facecolor=color, label=name) for name, _, color in datasets]
-    fig.legend(handles=legend_elements, loc='upper center', bbox_to_anchor=(0.5, 1.05), ncol=3, frameon=False, fontsize=12)
+    legend_elements = [Patch(facecolor=color, label=name, alpha=0.8, edgecolor='none') 
+                       for name, _, color in datasets]
+    fig.legend(handles=legend_elements, loc='upper center', bbox_to_anchor=(0.5, 1.06), 
+               ncol=3, frameon=False, handlelength=1.2, handleheight=1.2)
 
-    plt.savefig('rdex_comparison.png', dpi=300, bbox_inches='tight')
+    plt.savefig('rdex_comparison.png', dpi=300, bbox_inches='tight', facecolor='white', transparent=False)
     print("Success: Plot saved as 'rdex_comparison.png'")
 
 # ==========================================
 # Main Execution
 # ==========================================
 if __name__ == '__main__':
-    df_pomdp, sampled_subs = generate_pomdp_data(n_subjects=10, sessions_per_sub=1)
-    df_rdex = generate_rdex_data(n_sessions=10)
+    df_pomdp, sampled_subs = generate_pomdp_data(n_subjects=10, sessions_per_sub=5)
+    df_rdex = generate_rdex_data(n_sessions=50)
     df_obs = load_observed_data(sampled_subs)
     
     print("\nGenerating comparative plots...")
