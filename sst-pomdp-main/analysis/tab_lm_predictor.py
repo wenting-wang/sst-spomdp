@@ -61,7 +61,7 @@ def build_comparison_latex(results_list, n_subjects):
     lines = [
         r"\begingroup",
         r"    \renewcommand{\arraystretch}{1.0}",
-        r"    \setlength{\tabcolsep}{4pt}",
+        r"    \setlength{\tabcolsep}{2pt}",
         r"    \footnotesize",
         r"    \begin{table}[H]",
         r"        \centering",
@@ -69,9 +69,9 @@ def build_comparison_latex(results_list, n_subjects):
         r"        \caption{\textbf{Regression predictor set comparison}}",
         r"        \label{tab:predictor}",
         r"        \vspace{2mm}",
-        r"        \begin{tabular}{l l r r c}",
+        r"        \begin{tabular}{l l r r r c}",
         r"        \toprule",
-        r"        \textbf{Predictor Set} & \textbf{Variables} & \textbf{Adjusted $R^2$} & \textbf{BIC} & \textbf{LRT $p$-value} \\",
+        r"        \textbf{Predictor Set} & \textbf{Variables} & \textbf{Adjusted $R^2$} & \textbf{AIC} & \textbf{BIC} & \textbf{LRT $p$-value} \\",
         r"        \midrule"
     ]
 
@@ -79,6 +79,7 @@ def build_comparison_latex(results_list, n_subjects):
         model_name = res['name']
         predictors = res['predictors']
         r2 = f"{res['adj_r2']:.4f}"
+        aic = f"{res['aic']:.1f}"
         bic = f"{res['bic']:.1f}"
         
         p_val = res['lrt_p']
@@ -89,7 +90,7 @@ def build_comparison_latex(results_list, n_subjects):
         else:
             p_str = f"{float(p_val):.3f}"
             
-        lines.append(rf"        {model_name} & {predictors} & {r2} & {bic} & {p_str} \\")
+        lines.append(rf"        {model_name} & {predictors} & {r2} & {aic} & {bic} & {p_str} \\")
 
     lines.extend([
         r"        \bottomrule",
@@ -131,14 +132,15 @@ def main():
         min_bic = min([m['fit'].bic for m in models])
         
         results_out = []
-        print("\n" + "="*85)
+        print("\n" + "="*96)
         print(" REGRESSION PREDICTOR SET COMPARISON")
-        print("="*85)
-        print(f"{'Predictor Set':<18} | {'Adjusted R2':>11} | {'BIC':>8} | {'Delta BIC':>9} | {'LRT p-value':>11}")
-        print("-" * 85)
+        print("="*96)
+        print(f"{'Predictor Set':<18} | {'Adjusted R2':>11} | {'AIC':>8} | {'BIC':>8} | {'Delta BIC':>9} | {'LRT p-value':>11}")
+        print("-" * 96)
         
         for m in models:
             adj_r2 = m['fit'].rsquared_adj
+            aic = m['fit'].aic
             bic = m['fit'].bic
             dbic = bic - min_bic
             
@@ -149,15 +151,16 @@ def main():
                 'name': m['name'],
                 'predictors': m['predictors'],
                 'adj_r2': adj_r2,
+                'aic': aic,
                 'bic': bic,
                 'delta_bic': dbic,
                 'lrt_p': pval_disp
             })
             
             model_str = f"*{m['name']}*" if dbic == 0 else m['name']
-            print(f"{model_str:<18} | {adj_r2:11.4f} | {bic:8.1f} | {dbic:9.1f} | {pval_print:>11}")
+            print(f"{model_str:<18} | {adj_r2:11.4f} | {aic:8.1f} | {bic:8.1f} | {dbic:9.1f} | {pval_print:>11}")
             
-        print("="*85)
+        print("="*96)
         
         tex_output = build_comparison_latex(results_out, n_sub)
         with open(OUTPUT_COMP_TEX, "w") as f:

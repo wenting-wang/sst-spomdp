@@ -118,34 +118,34 @@ def main():
     # 3. Run Simulations
     print("Running Simulations...")
     # Go Trials
-    # out_go = simulation.simu_trial_batch(
-    #     model=pomdp,
-    #     true_go_state='right',
-    #     true_stop_state='nonstop',
-    #     ssd=None,
-    #     batch_size=5000,
-    #     verbose=True
-    # )
+    out_go = simulation.simu_trial_batch(
+        model=pomdp,
+        true_go_state='right',
+        true_stop_state='nonstop',
+        ssd=None,
+        batch_size=5000,
+        verbose=True
+    )
 
-    # # Stop Trials
-    # out_stop = simulation.simu_trial_batch(
-    #     model=pomdp,
-    #     true_go_state='right',
-    #     true_stop_state='stop',
-    #     ssd=10,
-    #     batch_size=5000,
-    #     verbose=True
-    # )
+    # Stop Trials
+    out_stop = simulation.simu_trial_batch(
+        model=pomdp,
+        true_go_state='right',
+        true_stop_state='stop',
+        ssd=10,
+        batch_size=5000,
+        verbose=True
+    )
 
-    # # 4. Plotting
-    # print("Generating Plots...")
-    # plotting.plot_belief(
-    #     out_go, out_stop, show_cnt=5, saveto=OUT_DIR / 'fig_belief_states.png'
-    # )
+    # 4. Plotting
+    print("Generating Plots...")
+    plotting.plot_belief(
+        out_go, out_stop, show_cnt=5, saveto=OUT_DIR / 'fig_belief_states.png'
+    )
 
-    # plotting.plot_action_value(
-    #     out_go, out_stop, show_cnt=5, saveto=OUT_DIR / 'fig_action_values.png'
-    # )
+    plotting.plot_action_value(
+        out_go, out_stop, show_cnt=5, saveto=OUT_DIR / 'fig_action_values.png'
+    )
 
     # plotting.plot_stop_prior_context(
     #     model=pomdp,
@@ -158,14 +158,14 @@ def main():
     # )
     
     
-    plotting.plot_stop_prior_sensitivity(
-        model=pomdp,
-        params=params,
-        rates=(0.05, 0.10, 1/6, 0.20, 0.25, 0.30),
-        ssds=np.arange(2, 35, 4),
-        n_session=400,
-        saveto=OUT_DIR / "fig_stop_prior_sensitivity.png", 
-    )
+    # plotting.plot_stop_prior_sensitivity(
+    #     model=pomdp,
+    #     params=params,
+    #     rates=(0.05, 0.10, 1/6, 0.20, 0.25, 0.30),
+    #     ssds=np.arange(2, 35, 4),
+    #     n_session=400,
+    #     saveto=OUT_DIR / "fig_stop_prior_sensitivity.png", 
+    # )
     
     
     
