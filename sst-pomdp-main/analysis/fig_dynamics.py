@@ -132,7 +132,7 @@ def main():
         model=pomdp,
         true_go_state='right',
         true_stop_state='stop',
-        ssd=10,
+        ssd=7,
         batch_size=5000,
         verbose=True
     )
