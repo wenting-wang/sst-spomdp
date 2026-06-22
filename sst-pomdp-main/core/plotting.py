@@ -161,7 +161,11 @@ def plot_belief(out_go, out_stop, show_cnt=5, saveto=None):
                           color=colors["sigma"], alpha=style['sem_alpha'], linewidth=0)
 
         # Overlay individual sample paths
-        subset_indices = list(range(min(show_cnt, len(df))))
+        # subset_indices = list(range(min(show_cnt, len(df))))
+        
+        np.random.seed(42)
+        subset_indices = np.random.choice(len(df), size=min(show_cnt, len(df)), replace=False)
+        
         for j in subset_indices:
             d_idx = rt_indices[j]
             limit = d_idx + 1
@@ -385,7 +389,11 @@ def plot_action_value(out_go, out_stop, show_cnt=5, saveto=None):
         plot_mean_with_sem(df_qr, colors["Q_R"])
 
         # Overlay individual sample paths
-        subset_indices = list(range(min(show_cnt, len(df))))
+        # subset_indices = list(range(min(show_cnt, len(df))))
+        
+        np.random.seed(42)
+        subset_indices = np.random.choice(len(df), size=min(show_cnt, len(df)), replace=False)
+        
         for j in subset_indices:
             d_idx = rt_indices[j]
             limit = d_idx + 1
