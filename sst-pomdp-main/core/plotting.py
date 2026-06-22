@@ -1264,6 +1264,7 @@ def plot_policy_summary(model, out_dict, selected_timesteps, saveto=None, dpi=30
     
     total_go = sum([len(out_dict[k]) for k in go_keys if k in out_dict and out_dict[k] is not None])
     total_stop = sum([len(out_dict[k]) for k in stop_keys if k in out_dict and out_dict[k] is not None])
+    total_trials = total_go + total_stop
     
     fig_width = 7.5 
     fig_height = max(4.0, n_rows * 1.5)
@@ -1278,9 +1279,9 @@ def plot_policy_summary(model, out_dict, selected_timesteps, saveto=None, dpi=30
         
         count = len(out_data) if out_data is not None else 0
         if out_name in go_keys:
-            pct = (count / total_go * 100) if total_go > 0 else 0
+            pct = (count / total_trials * 100) if total_trials > 0 else 0
         elif out_name in stop_keys:
-            pct = (count / total_stop * 100) if total_stop > 0 else 0
+            pct = (count / total_trials * 100) if total_trials > 0 else 0
         else:
             pct = 0.0
         
