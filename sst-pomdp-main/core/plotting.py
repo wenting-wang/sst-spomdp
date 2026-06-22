@@ -1329,12 +1329,30 @@ def plot_policy_summary(model, out_dict, selected_timesteps, saveto=None, dpi=30
 
     draw_right_triangle_legend(fig, [0.7, 0.65, 0.068, 0.068], gamma, colors, angle_deg=135)
 
-    legend_elements = [
-        Line2D([0], [0], marker='o', color='w', markerfacecolor='#222222', markersize=6, alpha=0.75, 
-               label='Belief States') 
-    ]
+    # legend_elements = [
+    #     Line2D([0], [0], marker='o', color='w', markerfacecolor='#222222', markersize=6, alpha=0.75, 
+    #            label='Belief States') 
+    # ]
+    # fig.legend(handles=legend_elements, loc='upper left', bbox_to_anchor=(0.68, 0.54), 
+    #            frameon=False, fontsize=style['legend_fontsize'], handletextpad=1.5)
+    
+
+    example_counts = [1, 10, 100, 1000]
+    legend_elements = []
+    
+    for count in example_counts:
+        s_val = 2 + np.log1p(count) * 8
+        ms = np.sqrt(s_val)
+        legend_elements.append(
+        Line2D([0], [0], marker='o', color='w', markerfacecolor='#222222', 
+               markeredgecolor='none',
+               markersize=ms, alpha=0.75, label=f'N = {count}')
+    )
+
     fig.legend(handles=legend_elements, loc='upper left', bbox_to_anchor=(0.68, 0.54), 
-               frameon=False, fontsize=style['legend_fontsize'], handletextpad=1.5)
+           frameon=False, fontsize=style['legend_fontsize'], handletextpad=1.5,
+           title="Belief State Frequency", title_fontsize=style['legend_fontsize'])
+    
     
     plt.subplots_adjust(top=0.90, bottom=0.10, left=0.14, right=0.68, hspace=0.15, wspace=0.15)
 
@@ -1586,13 +1604,30 @@ def plot_policy(model, out_dict, outcome_name, saveto=None, dpi=300, gamma=0.3):
     draw_right_triangle_legend(fig, [0.1, base_y - leg_h/2, leg_w, leg_h], gamma, colors, angle_deg=135)
     fig.text(0.27, base_y, 'Softmax Policy', ha='left', va='center', fontsize=10, color='#000000')
 
+    # label_str = f'Belief States ({outcome_name}, {pct:.1f}%)'
+    # legend_elements = [
+    #     Line2D([0], [0], marker='o', color='w', markerfacecolor='#222222', markersize=6, alpha=0.75, 
+    #            label=label_str)
+    # ]
+    # fig.legend(handles=legend_elements, loc='center', bbox_to_anchor=(0.58, base_y), 
+    #            frameon=False, fontsize=style['legend_fontsize'])
+
     label_str = f'Belief States ({outcome_name}, {pct:.1f}%)'
-    legend_elements = [
-        Line2D([0], [0], marker='o', color='w', markerfacecolor='#222222', markersize=6, alpha=0.75, 
-               label=label_str)
-    ]
+    example_counts = [1, 10, 100, 1000] 
+    legend_elements = []
+
+    for count in example_counts:
+        s_val = 2 + np.log1p(count) * 8
+        ms = np.sqrt(s_val)
+        legend_elements.append(
+            Line2D([0], [0], marker='o', color='w', markerfacecolor='#222222', 
+                   markeredgecolor='none', markersize=ms, alpha=0.75, label=f'N = {count}')
+        )
+
     fig.legend(handles=legend_elements, loc='center', bbox_to_anchor=(0.58, base_y), 
-               frameon=False, fontsize=style['legend_fontsize'])
+               frameon=False, fontsize=style['legend_fontsize'], handletextpad=1.5,
+               title=label_str, title_fontsize=style['legend_fontsize'])
+
 
     plt.subplots_adjust(top=0.68, bottom=0.08, left=0.08, right=0.95, hspace=0.45, wspace=0.15)
 
