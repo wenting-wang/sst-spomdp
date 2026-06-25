@@ -147,12 +147,12 @@ for idx, p in enumerate(params):
                 y_drawn = kdes[g][s] + offset
                 ax.plot(x_plot, y_drawn, color='w', linewidth=0.8, zorder=z_order + 0.1)
                 
-                # mean_val = means[g][s]
-                # if view_min <= mean_val <= view_max: 
-                #     mean_idx = np.abs(x_plot - mean_val).argmin()
-                #     mean_y = y_drawn[mean_idx]
-                #     ax.plot([mean_val, mean_val], [offset, mean_y], color=colors[s], 
-                #             linestyle='--', linewidth=0.8, zorder=z_order + 0.2)
+                mean_val = means[g][s]
+                if view_min <= mean_val <= view_max: 
+                    mean_idx = np.abs(x_plot - mean_val).argmin()
+                    mean_y = y_drawn[mean_idx]
+                    ax.plot([mean_val, mean_val], [offset, mean_y], color=colors[s], 
+                            linestyle='--', linewidth=0.8, zorder=z_order + 0.2)
 
     ax.set_title(titles[idx], fontsize=10, fontweight='normal', pad=10)
     ax.set_yticks([]) 
