@@ -38,18 +38,27 @@ STYLE = {
 }
 
 # --- Configuration & Paths ---
+# DATA_DIR = PROJECT_ROOT / "data"
+# OUT_DIR = PROJECT_ROOT / "outputs"
+# RAW_DATA_DIR = DATA_DIR / "example_processed_data"  
+
 DATA_DIR = PROJECT_ROOT / "data"
 OUT_DIR = PROJECT_ROOT / "outputs"
-RAW_DATA_DIR = DATA_DIR / "example_processed_data"  
+RAW_DATA_DIR = "/Users/w/Desktop/data/sst_valid_base"
 
 # Ensure directories exist
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 RAW_DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 # Inputs
-FILTER_CSV = DATA_DIR / "example_clinical_behavior.csv"
-PARAMS_CSV = DATA_DIR / "example_params_posteriors.csv"
+# FILTER_CSV = DATA_DIR / "example_clinical_behavior.csv"
+# PARAMS_CSV = DATA_DIR / "example_params_posteriors.csv"
+# PPC_METRICS_CSV = DATA_DIR / "example_ppc_metrics.csv" 
+
+FILTER_CSV = DATA_DIR / "clinical_behavior.csv"
+PARAMS_CSV = DATA_DIR / "params_posteriors_6p_v3.csv"
 PPC_METRICS_CSV = DATA_DIR / "example_ppc_metrics.csv" 
+
 
 # Output
 OUTPUT_IMAGE = OUT_DIR / "fig_ppc_reps.png"
