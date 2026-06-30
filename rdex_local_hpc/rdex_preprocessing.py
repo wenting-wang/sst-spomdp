@@ -79,9 +79,9 @@ def process_abcd_sst_for_dmc(subject_id, input_dir, output_dir):
 
 
 if __name__ == "__main__":
-    # SUBJECT_ID = 'NDAR_INVURJ3XK7W'
-    # SUBJECT_ID = 'NDAR_INV8KX9UXKE'
-    SUBJECT_ID = 'NDAR_INVK4H5ZTFE'
+    # SUBJECT_ID = 'NDAR_INVRUVFBX1L'
+    # SUBJECT_ID = 'NDAR_INVGVW71W09'
+    SUBJECT_ID = 'NDAR_INVE1XNAPC7'
     INPUT_DIRECTORY = '/Users/w/Desktop/data/sst_valid_base'
     OUTPUT_DIRECTORY = 'rdex_processed'
 

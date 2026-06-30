@@ -434,8 +434,8 @@ def main():
 if __name__ == "__main__":
     main()
 
-# Processing Subject: INVRUVFBX1L...
+# Processing Subject: INVRUVFBX1L
 
-# Processing Subject: INVGVW71W09...
+# Processing Subject: INVGVW71W09
 
-# Processing Subject: INVE1XNAPC7...
+# Processing Subject: INVE1XNAPC7
