@@ -28,8 +28,10 @@ p.prior <- prior.p.dmc(
     upper=c(1, NA, 2, .5, .5, rep(NA,5), NA)
 )
 
-# 4. Read data for 1 subject (ensure the filename matches your local file)
-dat <- read.csv("NDAR_INV8KX9UXKE_dmc_ready.csv") 
+# 4. Read data for 1 subject
+subject_id <- "NDAR_INV8KX9UXKE"
+input_csv <- paste0(subject_id, "_dmc_ready.csv")
+dat <- read.csv(input_csv) 
 
 # Format column properties (DMC strictly requires Factor type)
 dat$s <- as.factor(dat$s)
@@ -45,23 +47,41 @@ data.1 <- data.model.dmc(dat, model.05)
 # ==========================================
 
 print("Starting Initial Burn-in...")
-# Decrease nmc to 30 (default 120), thin to 2 (default 10)
 sABCD <- h.samples.dmc(nmc=30, p.prior, data.1, thin=2)
 
 print("Running Migration (Unstuck)...")
-# cores = 1 since there is only 1 subject
 sABCD <- h.run.unstuck.dmc(sABCD, cores=1, report=5, p.migrate=0.05)
 
 print("Running Convergence Check (Max 1 try)...")
-# max.try=1 ensures it stops after one try, avoiding infinite loops due to non-convergence
 sABCD <- h.run.converge.dmc(
     samples=h.samples.dmc(samples=sABCD, nmc=30, thin=2), 
     nmc=30, cores=1, report=5, verbose=TRUE, max.try=1
 )
 
-# 6. Save test results and view simple diagnostics
-saveRDS(sABCD, file="test_1_subject.RDS")
-print("Quick test finished successfully! Saved to test_1_subject.RDS")
+# ==========================================
+# 6. Extract and Save Parameter Estimates to CSV
+# ==========================================
+print("Quick test finished! Extracting and saving parameters...")
 
-# Print convergence metric R-hat (since iterations are very few, values > 1.1 are completely normal here)
+# Extract the samples for the first subject
+subj_samples <- sABCD[[1]]
+
+# Calculate the mean of the posterior distributions
+estimated_params <- apply(subj_samples$theta, 2, mean)
+
+# Convert the named vector into a 1-row data frame
+param_df <- data.frame(t(estimated_params))
+
+# Round values to 4 decimal places for clean export
+param_df <- round(param_df, 4)
+
+# Create output filename and save as CSV
+output_csv <- paste0(subject_id, "_fitted_params.csv")
+write.csv(param_df, file=output_csv, row.names=FALSE)
+
+print(paste("--------------------------------------------------"))
+print(paste("Parameters successfully saved to:", output_csv))
+print(paste("--------------------------------------------------"))
+
+# Print convergence metric R-hat
 gelman.diag.dmc(sABCD)
