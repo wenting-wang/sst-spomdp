@@ -15,7 +15,7 @@ DATA_DIR = PROJECT_ROOT / "data"
 OUT_DIR = PROJECT_ROOT / "outputs"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-PARAMS_CSV = DATA_DIR / "params_posteriors_6p_v3.csv" 
+PARAMS_CSV = DATA_DIR / "params_posteriors_6p_v1.csv" 
 STATS_CSV = DATA_DIR / "clinical_behavior.csv"
 OUTPUT_MAIN_TEX = OUT_DIR / "tab_lm_params_main.tex"
 OUTPUT_SUPP_TEX = OUT_DIR / "tab_lm_params_supp.tex"
@@ -233,7 +233,7 @@ def build_main_latex_table(df_res, n_subjects):
         r"        \endfoot",      
         r"",
         r"        \bottomrule",
-        rf"        \multicolumn{{6}}{{l}}{{\footnotesize \rule{0pt}{3ex}Note: $N={n_subjects:,}$. $^* p<.05$, $^{{**}} p<.01$, $^{{***}} p<.001$.}} \\",
+        rf"       \multicolumn{{6}}{{l}}{{\footnotesize \rule{{0pt}}{{3ex}}Note: $N={n_subjects:,}$. $^* p<.05$, $^{{**}} p<.01$, $^{{***}} p<.001$.}} \\",
         r"        \endlastfoot"   
     ]
 

@@ -23,18 +23,19 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 # Input Files
 # PARAMS_CSV = DATA_DIR / "example_params_posteriors.csv"
-PARAMS_CSV = DATA_DIR / "params_posteriors_6p_v3.csv"
+PARAMS_CSV = DATA_DIR / "params_posteriors_6p_v1.csv"
 
 # Example subject to plot (will fallback to first available if not found)
 # SUBJECT_ID = 'EXAMPLE_SUB_001'
-SUBJECT_ID = 'NDAR_INV4HYKF068'
+SUBJECT_ID = 'NDAR_INVRUVFBX1L'
+
 
 FIXED_PARAMS = {
-    "inv_temp": 59.93,
-    "q_s_n": 0.22,
+    "inv_temp": 44.6534,
+    "q_s_n": 0.0787,
     "rate_stop_trial": 1.0 / 6.0,
-    "q_d_n": 0.1370,
-    "cost_go_missing": 2.2687
+    "q_d_n": 0.0798,
+    "cost_go_missing": 15.7821,
 }
 
 # Params to extract from CSV
@@ -142,7 +143,7 @@ def main():
                 outcome_name=outcome_name,
                 saveto=save_path, 
                 dpi=600,
-                gamma=0.01
+                gamma=0.05
             )
             print(f"  Saved full policy plot: {save_path.name}")
         
@@ -154,7 +155,7 @@ def main():
             selected_timesteps=[3, 17, 33, 39],
             saveto=summary_path,
             dpi=600,
-            gamma=0.01
+            gamma=0.05
         )
         print(f"  Saved summary policy plot: {summary_path.name}")
         

@@ -19,12 +19,12 @@ CURRENT_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = CURRENT_DIR.parent
 sys.path.append(str(PROJECT_ROOT)) 
 
-from core.models import POMDP
+from core.pomdp import POMDP
 from core import simulation
 from rdex import RDEX
 
 # Paths
-PARAMS_CSV = Path('/Users/w/sst-hdbm-mac/sst-pomdp-main/data/params_posteriors_6p_v3.csv')
+PARAMS_CSV = Path('/Users/w/sst-hdbm-mac/sst-pomdp-main/data/params_posteriors_6p_v1.csv')
 RAW_DATA_DIR = Path('/Users/w/Desktop/data/sst_valid_base') 
 
 # PLOS CB Aesthetics
@@ -75,7 +75,7 @@ def generate_pomdp_data(n_subjects=20, sessions_per_sub=5):
             for t, row in enumerate(session_outcomes):
                 all_trials.append({
                     'result': row[0], 'rt_steps': row[1], 'ssd_steps': row[2], 
-                    'is_correct': row[3], 'trial': t+1, 'sim_id': sim_id,
+                    'trial': t+1, 'sim_id': sim_id,
                     'subject_id': sub 
                 })
             
@@ -95,7 +95,7 @@ def generate_rdex_data(n_sessions=100):
         for t, row in enumerate(session_outcomes):
             all_trials.append({
                 'result': row[0], 'rt_ms': row[1], 'ssd_ms': row[2], 
-                'is_correct': row[3], 'trial': t+1, 'sim_id': sim_id,
+                'trial': t+1, 'sim_id': sim_id,
                 'subject_id': sim_id 
             })
             
@@ -133,7 +133,7 @@ def extract_empirical_data(sid, raw_data_dir):
                         
         obs_rows.append({
             'result': result, 'rt_ms': rt_ms_raw, 'ssd_ms': ssd_ms_raw, 
-            'is_correct': is_correct, 'trial': trial_counter, 'sim_id': sim_id,
+            'trial': trial_counter, 'sim_id': sim_id,
             'subject_id': sid 
         })
         trial_counter += 1

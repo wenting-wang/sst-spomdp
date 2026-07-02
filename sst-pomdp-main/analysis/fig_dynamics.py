@@ -30,20 +30,20 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 # Input Files
 # Points to the example dummy data provided in the repository
 # PARAMS_CSV = DATA_DIR / "example_params_posteriors.csv"
-PARAMS_CSV = DATA_DIR / "params_posteriors_6p_v3.csv"
+PARAMS_CSV = DATA_DIR / "params_posteriors_6p_v1.csv"
 
 # Simulation Settings
 # Use an example subject ID that matches the dummy data
 # SUBJECT_ID = 'EXAMPLE_SUB_001'
-SUBJECT_ID = 'NDAR_INV4HYKF068'
+SUBJECT_ID = 'NDAR_INVRUVFBX1L'
 
 # Fixed parameters (Constants that do not vary by subject)
 FIXED_PARAMS = {
-    "inv_temp": 59.93,
-    "q_s_n": 0.22,
+    "inv_temp": 44.6534,
+    "q_s_n": 0.0787,
     "rate_stop_trial": 1.0 / 6.0,
-    "q_d_n": 0.1370,
-    "cost_go_missing": 2.2687
+    "q_d_n": 0.0798,
+    "cost_go_missing": 15.7821,
 }
 
 # Parameters to extract from the CSV
@@ -117,35 +117,43 @@ def main():
 
     # 3. Run Simulations
     print("Running Simulations...")
-    # # Go Trials
-    # out_go = simulation.simu_trial_batch(
-    #     model=pomdp,
-    #     true_go_state='right',
-    #     true_stop_state='nonstop',
-    #     ssd=None,
-    #     batch_size=6000,
-    #     verbose=True
-    # )
+    # Go Trials
+    out_go = simulation.simu_trial_batch(
+        model=pomdp,
+        true_go_state='right',
+        true_stop_state='nonstop',
+        ssd=None,
+        batch_size=6000,
+        verbose=True
+    )
+    
+    gm_trials = [trial for trial in out_go if trial['result'] == 'GM']
 
-    # # Stop Trials
-    # out_stop = simulation.simu_trial_batch(
-    #     model=pomdp,
-    #     true_go_state='right',
-    #     true_stop_state='stop',
-    #     ssd=7,
-    #     batch_size=1200,
-    #     verbose=True
-    # )
+    if len(gm_trials) >= 4:
+        print(f"Successfully found {len(gm_trials)} GM trials in the batch.")
+    else:
+        print(f"Warning: Only found {len(gm_trials)} GM trials. The model's GM probability is too low.")
+
+
+    # Stop Trials
+    out_stop = simulation.simu_trial_batch(
+        model=pomdp,
+        true_go_state='right',
+        true_stop_state='stop',
+        ssd=7,
+        batch_size=1200,
+        verbose=True
+    )
 
     # 4. Plotting
     print("Generating Plots...")
-    # plotting.plot_belief(
-    #     out_go, out_stop, show_cnt=4, saveto=OUT_DIR / 'fig_belief_states.png'
-    # )
+    plotting.plot_belief(
+        out_go, out_stop, show_cnt=4, saveto=OUT_DIR / 'fig_belief_states.png'
+    )
 
-    # plotting.plot_action_value(
-    #     out_go, out_stop, show_cnt=4, saveto=OUT_DIR / 'fig_action_values.png'
-    # )
+    plotting.plot_action_value(
+        out_go, out_stop, show_cnt=4, saveto=OUT_DIR / 'fig_action_values.png'
+    )
 
     # plotting.plot_stop_prior_context(
     #     model=pomdp,
@@ -158,14 +166,14 @@ def main():
     # )
     
     
-    plotting.plot_stop_prior_sensitivity(
-        model=pomdp,
-        params=params,
-        rates=(0.05, 0.10, 1/6, 0.20, 0.25, 0.30),
-        ssds=np.arange(2, 35, 4),
-        n_session=400,
-        saveto=OUT_DIR / "fig_stop_prior_sensitivity.png", 
-    )
+    # plotting.plot_stop_prior_sensitivity(
+    #     model=pomdp,
+    #     params=params,
+    #     rates=(0.05, 0.10, 1/6, 0.20, 0.25, 0.30),
+    #     ssds=np.arange(2, 35, 4),
+    #     n_session=400,
+    #     saveto=OUT_DIR / "fig_stop_prior_sensitivity.png", 
+    # )
     
     
     
