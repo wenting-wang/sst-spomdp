@@ -28,9 +28,9 @@ p.prior <- prior.p.dmc(
 )
 
 # 3. Load the data prepared by Python
-dat.p1 <- read.csv("NDAR_INV8KX9UXKE_dmc_ready.csv")
-dat.p2 <- read.csv("NDAR_INVK4H5ZTFE_dmc_ready.csv")
-dat.p3 <- read.csv("NDAR_INVURJ3XK7W_dmc_ready.csv")
+dat.p1 <- read.csv("NDAR_INVPWL6YB2C_dmc_ready.csv")
+dat.p2 <- read.csv("NDAR_INVRH6B02GB_dmc_ready.csv")
+dat.p3 <- read.csv("NDAR_INVRUVFBX1L_dmc_ready.csv")
 okdat.3 <- rbind(dat.p1, dat.p2, dat.p3)
 
 okdat.3$s <- as.factor(okdat.3$s)

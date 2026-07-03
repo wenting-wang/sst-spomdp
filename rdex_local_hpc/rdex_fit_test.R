@@ -29,7 +29,7 @@ p.prior <- prior.p.dmc(
 )
 
 # 4. Read data for 1 subject
-subject_id <- "NDAR_INV8KX9UXKE"
+subject_id <- "NDAR_INVPWL6YB2C"
 input_csv <- paste0(subject_id, "_dmc_ready.csv")
 dat <- read.csv(input_csv) 
 
