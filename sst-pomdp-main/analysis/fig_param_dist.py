@@ -22,7 +22,7 @@ OUT_DIR = PROJECT_ROOT / "outputs"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 # --- Input Files ---
-PARAMS_CSV = DATA_DIR / "params_posteriors_6p_v3.csv"
+PARAMS_CSV = DATA_DIR / "params_posteriors_6p_v1.csv"
 STATS_CSV = DATA_DIR / "clinical_behavior.csv"
 
 # --- Output ---
@@ -125,6 +125,15 @@ def plot_parameter_distributions(df, params, output_path):
     print("PARAMETER STATISTICS")
     print("="*40)
 
+    HARDCODED_RANGES = {
+        'q_d': (0.55, 0.85),
+        'cost_stop_error': (0, 17.0),
+        'cost_time': (0.0, 0.19),
+        'q_s': (0.55, 1.0),
+        'cost_go_error': (0, 28.0),
+        'tau': (2.5, 12.5)
+    }
+
     for i, param in enumerate(params):
         ax = axes[i]
         
@@ -135,19 +144,20 @@ def plot_parameter_distributions(df, params, output_path):
             
         data = df[param].dropna()
         
-        is_discrete = False
-        # --- 针对 tau 的特殊处理 ---
-        if param == 'tau':
-            data = data.astype(int)
-            is_discrete = True # 标记为离散数据
-            
         if data.empty:
             ax.axis('off')
             continue
+            
+        # --- Apply Hardcoded Ranges ---
+        view_min, view_max = HARDCODED_RANGES.get(param, (data.min(), data.max()))
+            
+        # --- Discrete vs Continuous Logic ---
+        is_discrete = False
+        if param == 'tau':
+            data = data.astype(int)
+            is_discrete = True
         
         # --- Calculate Statistics ---
-        mean_val = data.mean()
-        median_val = data.median()
         mean_val = data.mean()
         median_val = data.median()
         
@@ -173,20 +183,12 @@ def plot_parameter_distributions(df, params, output_path):
         
         # --- Plot Histogram ---
         if is_discrete:
-            # tau 使用 discrete=True，确保每个整数一个柱子且间距一致
             sns.histplot(data, discrete=True,
                          color=FILL_COLOR, edgecolor=EDGE_COLOR, 
                          linewidth=0.3, stat="density", ax=ax, alpha=0.4)
-            # 强制 X 轴刻度只显示整数
             ax.xaxis.set_major_locator(MaxNLocator(integer=True))
         else:
-            # 其他参数正常使用 BINS
-            if param.startswith('q_'):
-                current_bin_range = (0, 1)
-            else:
-                current_bin_range = None
-                
-            sns.histplot(data, bins=BINS, binrange=current_bin_range,
+            sns.histplot(data, bins=BINS, binrange=(view_min, view_max),
                          color=FILL_COLOR, edgecolor=EDGE_COLOR, 
                          linewidth=0.3, stat="density", ax=ax, alpha=0.4)
 
@@ -198,10 +200,9 @@ def plot_parameter_distributions(df, params, output_path):
         # --- Formatting ---
         ax.set_xlabel(label, labelpad=5)
         
-        if param.startswith('q_'):
-            ax.set_xlim(0, 1)
+        # Force X-axis limits to match the hardcoded view
+        ax.set_xlim(view_min, view_max)
         
-        # Y-Axis Label (Only show on left column)
         if i % ncols == 0:
             ax.set_ylabel("Density")
         else:
@@ -219,8 +220,7 @@ def plot_parameter_distributions(df, params, output_path):
                   frameon=False, loc='best')
 
         sns.despine(ax=ax)
-
-    # 隐藏没有参数的多余子图
+        
     for j in range(len(params), len(axes)):
         axes[j].set_visible(False)
 

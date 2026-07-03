@@ -26,7 +26,7 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 # EMBED_CSV = repo_root / 'data' / 'example_embeddings.csv'
 # STATS_CSV = repo_root / 'data' / 'example_clinical_behavior.csv'
 
-EMBED_CSV = repo_root / 'data' / 'embeddings_e2e_tesbi_e2e_6p_v3.csv'
+EMBED_CSV = repo_root / 'data' / 'embeddings_e2e_tesbi_e2e_6p_v1.csv'
 STATS_CSV = repo_root / 'data' / 'clinical_behavior.csv'
 
 
@@ -222,33 +222,33 @@ print(f"Saving figure to: {OUTPUT_PLOT}")
 plt.savefig(OUTPUT_PLOT, dpi=300, bbox_inches='tight', format='png')
 
 # Loading data...
-# Data merged. Total subjects: 3567
+# Data merged. Total subjects: 3565
 # Running CCA on actual data...
 # Running Permutation Test (1000 iterations) using parallel processing...
 # [Parallel(n_jobs=-1)]: Using backend LokyBackend with 8 concurrent workers.
-# [Parallel(n_jobs=-1)]: Done   2 tasks      | elapsed:    4.5s
-# [Parallel(n_jobs=-1)]: Done  56 tasks      | elapsed:   19.8s
-# [Parallel(n_jobs=-1)]: Done 146 tasks      | elapsed:   49.3s
-# [Parallel(n_jobs=-1)]: Done 272 tasks      | elapsed:  1.6min
+# [Parallel(n_jobs=-1)]: Done   2 tasks      | elapsed:    5.3s
+# [Parallel(n_jobs=-1)]: Done  56 tasks      | elapsed:   20.3s
+# [Parallel(n_jobs=-1)]: Done 146 tasks      | elapsed:   49.5s
+# [Parallel(n_jobs=-1)]: Done 272 tasks      | elapsed:  1.5min
 # [Parallel(n_jobs=-1)]: Done 434 tasks      | elapsed:  2.5min
-# [Parallel(n_jobs=-1)]: Done 632 tasks      | elapsed:  3.6min
-# [Parallel(n_jobs=-1)]: Done 866 tasks      | elapsed:  4.9min
-# [Parallel(n_jobs=-1)]: Done 1000 out of 1000 | elapsed:  5.6min finished
+# [Parallel(n_jobs=-1)]: Done 632 tasks      | elapsed:  3.9min
+# [Parallel(n_jobs=-1)]: Done 866 tasks      | elapsed:  5.8min
+# [Parallel(n_jobs=-1)]: Done 1000 out of 1000 | elapsed:  6.8min finished
 
 # --- CCA RESULTS (All Components) ---
-# Variate  1: r = 0.9915, p = 0.0000 ***
-# Variate  2: r = 0.9801, p = 0.0000 ***
-# Variate  3: r = 0.8970, p = 0.0000 ***
-# Variate  4: r = 0.8727, p = 0.0000 ***
-# Variate  5: r = 0.7112, p = 0.0000 ***
-# Variate  6: r = 0.6026, p = 0.0000 ***
-# Variate  7: r = 0.4796, p = 0.0000 ***
-# Variate  8: r = 0.4503, p = 0.0000 ***
-# Variate  9: r = 0.4263, p = 0.0000 ***
-# Variate 10: r = 0.2815, p = 0.0000 ***
-# Variate 11: r = 0.2740, p = 0.0000 ***
-# Variate 12: r = 0.2538, p = 0.0000 ***
-# Variate 13: r = 0.2291, p = 0.0000 ***
-# Variate 14: r = 0.2179, p = 0.0000 ***
-# Variate 15: r = 0.1812, p = 0.0000 ***
+# Variate  1: r = 0.9953, p = 0.0000 ***
+# Variate  2: r = 0.9826, p = 0.0000 ***
+# Variate  3: r = 0.9283, p = 0.0000 ***
+# Variate  4: r = 0.8675, p = 0.0000 ***
+# Variate  5: r = 0.6930, p = 0.0000 ***
+# Variate  6: r = 0.6254, p = 0.0000 ***
+# Variate  7: r = 0.5266, p = 0.0000 ***
+# Variate  8: r = 0.4154, p = 0.0000 ***
+# Variate  9: r = 0.3351, p = 0.0000 ***
+# Variate 10: r = 0.2871, p = 0.0000 ***
+# Variate 11: r = 0.2628, p = 0.0000 ***
+# Variate 12: r = 0.2088, p = 0.0000 ***
+# Variate 13: r = 0.1916, p = 0.0000 ***
+# Variate 14: r = 0.1789, p = 0.0000 ***
+# Variate 15: r = 0.1692, p = 0.0000 ***
 # ------------------------------------

@@ -5,8 +5,7 @@ import seaborn as sns
 from scipy.stats import gaussian_kde
 from pathlib import Path
 from matplotlib.patches import Patch
-from matplotlib.ticker import FormatStrFormatter
-
+from matplotlib.ticker import FormatStrFormatter, MaxNLocator
 # ---------------------------------------------------------
 # 1. Directory Setup
 # ---------------------------------------------------------
@@ -26,7 +25,7 @@ DATA_DIR = repo_root / 'data'
 df_clin = pd.read_csv(DATA_DIR / 'clinical_behavior.csv')
 df_clin['subject_id_full'] = 'NDAR_' + df_clin['subject_id']
 
-df_params = pd.read_csv(DATA_DIR / 'params_posteriors_6p_v3.csv')
+df_params = pd.read_csv(DATA_DIR / 'params_posteriors_6p_v1.csv')
 df_params_wide = df_params.pivot(index='subject_id', columns='index', values='50%').reset_index()
 
 df_merged = pd.merge(df_clin, df_params_wide, left_on='subject_id_full', right_on='subject_id')
@@ -81,17 +80,22 @@ axes = axes.flatten()
 for idx, p in enumerate(params):
     ax = axes[idx]
     
-    p_min = df_merged[p].min()
-    p_max = df_merged[p].max()
-    pad = (p_max - p_min) * 0.15
-    
     if p in ['q_d', 'q_s']:
+        p_min = df_merged[p].min()
+        p_max = df_merged[p].max()
+        pad = (p_max - p_min) * 0.15
+        
         view_min = max(0.0, p_min - pad)
         view_max = min(1.0, p_max + pad)
+        
     else:
+        p_min = df_merged[p].quantile(0.00)
+        p_max = df_merged[p].quantile(0.99)
+        pad = (p_max - p_min) * 0.15
+        
         view_min = max(0.0, p_min - pad)
         view_max = p_max + pad
-        
+    
     x_eval = np.linspace(p_min - pad*2, p_max + pad*2, 1000)
     
     mask = (x_eval >= view_min) & (x_eval <= view_max)
@@ -107,7 +111,7 @@ for idx, p in enumerate(params):
         for s in ['Female', 'Male']:
             data = df_merged[(df_merged['adhd_bin'] == g) & (df_merged['sex'] == s)][p].dropna()
             if len(data) > 2:
-                kde = gaussian_kde(data)
+                kde = gaussian_kde(data, bw_method=0.4)
                 y_plot = kde(x_eval)[mask]
                 max_h = max(max_h, y_plot.max())
                 kdes[g][s] = y_plot
@@ -172,6 +176,8 @@ for idx, p in enumerate(params):
     
     if p in ['q_d', 'q_s']:
         ax.xaxis.set_major_formatter(FormatStrFormatter('%.1f'))
+    elif p == 'tau':
+        ax.xaxis.set_major_locator(MaxNLocator(integer=True))
 
 # ---------------------------------------------------------
 # 6. Global Legend & Layout Adjustment
