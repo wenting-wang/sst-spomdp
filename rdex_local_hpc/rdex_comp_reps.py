@@ -30,9 +30,10 @@ RDEX_PARAMS_CSV = CURRENT_DIR / 'fitted_3_subjects_params.csv'
 
 SUBJECTS = [
     "NDAR_INVRUVFBX1L",
-    "NDAR_INVGVW71W09", 
-    "NDAR_INVE1XNAPC7", 
+    "NDAR_INVPWL6YB2C", 
+    "NDAR_INVRH6B02GB", 
 ]
+
 
 N_SESSIONS = 5
 N_TRACES_PLOT = 3
@@ -238,6 +239,11 @@ def plot_single_subject_comparison(subjects, raw_dir, pomdp_csv, rdex_csv, outpu
         
         clean_sid_title = str(sid).replace('NDAR_', '')
 
+        col_titles = [
+            "Good Fit (95th Percentile)", 
+            "Moderate Fit (50th Percentile)", 
+            "Poor Fit (5th Percentile)"
+        ]
         # -----------------------------------------------------------
         # Row 0 (A): Outcome Rates
         # -----------------------------------------------------------
@@ -257,7 +263,9 @@ def plot_single_subject_comparison(subjects, raw_dir, pomdp_csv, rdex_csv, outpu
         ax.set_xticks(x)
         ax.set_xticklabels(outcomes, fontsize=STYLE['tick_fontsize'])
         ax.set_ylim(0, 1.05)
-        ax.set_title(clean_sid_title, fontsize=STYLE['axes.titlesize'], pad=6)
+        # ax.set_title(clean_sid_title, fontsize=STYLE['axes.titlesize'], pad=6)
+        ax.set_title(col_titles[i], fontsize=STYLE['axes.titlesize'], pad=6)
+        
         
         if col_idx == 0: 
             ax.set_ylabel("Proportion", fontsize=STYLE['axes.labelsize'])
