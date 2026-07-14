@@ -15,6 +15,9 @@ DATA_DIR = PROJECT_ROOT / "data"
 OUT_DIR = PROJECT_ROOT / "outputs"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
+# PARAMS_CSV = DATA_DIR / "example_params_posteriors.csv" 
+# STATS_CSV = DATA_DIR / "example_clinical_behavior.csv"
+
 PARAMS_CSV = DATA_DIR / "params_posteriors_6p_v1.csv" 
 STATS_CSV = DATA_DIR / "clinical_behavior.csv"
 OUTPUT_MAIN_TEX = OUT_DIR / "tab_lm_params_main.tex"

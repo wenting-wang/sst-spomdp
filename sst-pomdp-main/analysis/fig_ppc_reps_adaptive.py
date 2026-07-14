@@ -324,6 +324,7 @@ def plot_model_fit(subjects, sst_folder, params_file, output_path):
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     plt.savefig(output_path, dpi=300, bbox_inches='tight', pil_kwargs={"compression": "tiff_lzw"})
+    
     print(f"\nGrid plot successfully saved to: {output_path}")
 
 def main():

@@ -235,8 +235,10 @@ def plot_belief(out_go, out_stop, show_cnt=5, saveto=None):
                handlelength=1.5,
                columnspacing=1.5)
 
+    fig.savefig('fig_belief_states.png', dpi=300, bbox_inches='tight', pil_kwargs={"compression": "tiff_lzw"})
+    
     if saveto:
-        fig.savefig(saveto, dpi=300, bbox_inches='tight', pil_kwargs={"compression": "tiff_lzw"})
+        fig.savefig(saveto, dpi=600, bbox_inches='tight', pil_kwargs={"compression": "tiff_lzw"})
         plt.close(fig)
     else:
         plt.show()
@@ -462,8 +464,10 @@ def plot_action_value(out_go, out_stop, show_cnt=5, saveto=None):
                handlelength=1.5,
                columnspacing=1.5)
     
+    fig.savefig('fig_action_values.png', dpi=300, bbox_inches='tight', pil_kwargs={"compression": "tiff_lzw"})
+    
     if saveto:
-        fig.savefig(saveto, dpi=300, bbox_inches='tight', pil_kwargs={"compression": "tiff_lzw"})
+        fig.savefig(saveto, dpi=600, bbox_inches='tight', pil_kwargs={"compression": "tiff_lzw"})
         plt.close(fig)
     else:
         plt.show()
@@ -1370,8 +1374,10 @@ def plot_policy_summary(model, out_dict, selected_timesteps, saveto=None, dpi=30
     
     plt.subplots_adjust(top=0.90, bottom=0.10, left=0.14, right=0.68, hspace=0.15, wspace=0.15)
 
+    fig.savefig('fig_policy_summary.png', dpi=dpi, bbox_inches="tight", pil_kwargs={"compression": "tiff_lzw"})
+    
     if saveto:
-        fig.savefig(saveto, dpi=dpi, bbox_inches="tight", pil_kwargs={"compression": "tiff_lzw"})
+        fig.savefig(saveto, dpi=600, bbox_inches='tight', pil_kwargs={"compression": "tiff_lzw"})
         plt.close(fig)
     else:
         plt.show()
@@ -1646,7 +1652,8 @@ def plot_policy(model, out_dict, outcome_name, saveto=None, dpi=300, gamma=0.3):
     plt.subplots_adjust(top=0.68, bottom=0.08, left=0.08, right=0.95, hspace=0.45, wspace=0.15)
 
     if saveto:
-        fig.savefig(saveto, dpi=dpi, bbox_inches="tight", pil_kwargs={"compression": "tiff_lzw"})
+        # fig.savefig(saveto, dpi=dpi, bbox_inches="tight", pil_kwargs={"compression": "tiff_lzw"})
+        fig.savefig(saveto, dpi=600, bbox_inches='tight', pil_kwargs={"compression": "tiff_lzw"})
         plt.close(fig)
     else:
         plt.show()

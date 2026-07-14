@@ -420,6 +420,10 @@ def plot_model_fit(subjects, raw_data_dir, params_file, output_path):
                columnspacing=2.0, handlelength=1.5)
 
     plt.savefig(output_path, dpi=300, bbox_inches='tight', pil_kwargs={"compression": "tiff_lzw"})
+    
+    plt.savefig("fig_ppc.tif", dpi=600, bbox_inches='tight', pil_kwargs={"compression": "tiff_lzw"})
+
+    
     print(f"\nGrid plot successfully saved to: {output_path}")
 
 
@@ -434,8 +438,7 @@ def main():
 if __name__ == "__main__":
     main()
 
-# Processing Subject: INVRUVFBX1L
-
-# Processing Subject: INVPWL6YB2C
-
+# INVRUVFBX1L
+# INVPWL6YB2C
 # INVRH6B02GB
+

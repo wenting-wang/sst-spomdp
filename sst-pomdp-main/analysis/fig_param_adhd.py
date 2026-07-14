@@ -195,4 +195,7 @@ plt.subplots_adjust(top=0.90, bottom=0.08, left=0.15, right=0.95, hspace=0.3, ws
 
 output_filepath = OUT_DIR / 'fig_parameters_adhd.png'
 plt.savefig(output_filepath, dpi=300, bbox_inches='tight', transparent=False)
+
+plt.savefig("fig_parameters_adhd.tif", dpi=600, bbox_inches='tight', pil_kwargs={"compression": "tiff_lzw"})
+
 print(f"Plot successfully saved to: {output_filepath}")

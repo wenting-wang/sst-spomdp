@@ -135,20 +135,20 @@ def main():
         print("\nGenerating Plots...")
 
         # 4. Iterate and plot (full time steps for appendix)
-        for outcome_name, (_, code) in outcome_map.items():
-            save_path = OUT_DIR / f"fig_policy_{code}.png"
-            plotting.plot_policy(
-                model=pomdp, 
-                out_dict=all_outcomes,
-                outcome_name=outcome_name,
-                saveto=save_path, 
-                dpi=600,
-                gamma=0.05
-            )
-            print(f"  Saved full policy plot: {save_path.name}")
+        # for outcome_name, (_, code) in outcome_map.items():
+        #     save_path = OUT_DIR / f"fig_policy_{code}.png"
+        #     plotting.plot_policy(
+        #         model=pomdp, 
+        #         out_dict=all_outcomes,
+        #         outcome_name=outcome_name,
+        #         saveto=save_path, 
+        #         dpi=600,
+        #         gamma=0.05
+        #     )
+        #     print(f"  Saved full policy plot: {save_path.name}")
         
         # 5. Plot summary for selected time steps (main text)
-        summary_path = OUT_DIR / "fig_policy_summary.png"
+        summary_path = OUT_DIR / "fig_policy_summary.tif"
         plotting.plot_policy_summary(
             model=pomdp,
             out_dict=all_outcomes,

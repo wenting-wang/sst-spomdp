@@ -19,6 +19,7 @@ OUT_DIR = PROJECT_ROOT / "outputs"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 # Inputs
+# STATS_CSV = DATA_DIR / "example_clinical_behavior.csv"
 STATS_CSV = DATA_DIR / "clinical_behavior.csv"
 
 # Output
