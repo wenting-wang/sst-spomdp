@@ -125,7 +125,7 @@ def simu_trial(model, true_go_state, true_stop_state, ssd, verbose=False):
     # --- Outcome decoding ---
     simu_action = {0: 'left', 1: 'right', 2: 'wait'}.get(simu_action)
     
-    if rt is not None and rt >= horizon - 1: # 40
+    if rt is not None and rt >= horizon-1:
         simu_action = 'wait' 
         rt = None
         ever_act = False     
@@ -161,7 +161,6 @@ def simu_trial(model, true_go_state, true_stop_state, ssd, verbose=False):
         return (result, rt, ssd)
 
 
-
 def simu_trial_batch(model, true_go_state, true_stop_state, ssd, batch_size, verbose=False):
     """
     Simulate a batch of Stop Signal Task (SST) trials under identical conditions.
@@ -184,6 +183,7 @@ def simu_trial_batch(model, true_go_state, true_stop_state, ssd, batch_size, ver
         for _ in range(batch_size)
     ]
     return trials
+
 
 def simu_task(model, verbose=False):
     """
@@ -232,6 +232,6 @@ def simu_task(model, verbose=False):
         outcomes.append(trial_outcome)
 
         if true_stop_state == 'stop':
-            last_stop_result = trial_outcome[0] # result
+            last_stop_result = trial_outcome['result'] if verbose else trial_outcome[0]
 
     return outcomes
