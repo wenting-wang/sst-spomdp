@@ -17,7 +17,7 @@ except ImportError:
     sys.exit()
 
 # Output Plot
-OUTPUT_IMG = BASE_DIR / 'outputs' / 'learning.png'
+OUTPUT_IMG = BASE_DIR / 'outputs' / 'bayesian_dist.png'
 
 # --- Formatting to match Nature/PLOS style ---
 plt.rcParams['font.family'] = 'sans-serif'

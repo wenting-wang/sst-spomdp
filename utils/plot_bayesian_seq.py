@@ -9,7 +9,7 @@ import sys
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Output Plot
-OUTPUT_IMG = BASE_DIR / 'outputs' / 'bayesian.png'
+OUTPUT_IMG = BASE_DIR / 'outputs' / 'bayesian_seq.png'
 
 # --- Formatting to match Nature/PLOS style ---
 plt.rcParams['font.family'] = 'sans-serif'
