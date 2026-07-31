@@ -69,7 +69,7 @@ ORDERS_CSV_PATH = BASE_DIR / "orders.csv"
 PRIOR_CSV_PATH = BASE_DIR / "pomdp_posterior.csv"
 REAL_DATA_DIR = Path("/u/wenwang/data/sst_valid_base")
 
-from core.hdbm_v5 import HDBM  
+from core.hdbm import HDBM  
 from core.pomdp import POMDP
 from core import simulation
 from core.preprocessing import preprocessing

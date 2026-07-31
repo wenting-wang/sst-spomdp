@@ -102,35 +102,55 @@ fusion_type = st.sidebar.selectbox("Fusion Mode", ['additive_2', 'additive_1', '
 st.sidebar.subheader("Bayesian Learning (Global)")
 alpha_go = st.sidebar.slider("alpha_go", 0.0, 1.0, 0.85, 0.05)
 alpha_stop = st.sidebar.slider("alpha_stop", 0.0, 1.0, 0.85, 0.05)
-eta = st.sidebar.slider("eta (evidence for Go)", 0.0, 10.0, 5.0, 0.5)
+eta = st.sidebar.slider("eta (evidence for Go)", 0.0, 3.0, 1.0, 0.5)
 
 st.sidebar.subheader("Weibull Hazard (Local)")
-k = st.sidebar.slider("k (shape)", 0.1, 5.0, 2.5, 0.1)
-scale_lambda = st.sidebar.slider("lambda (scale)", 1.0, 15.0, 4.5, 0.5)
+k = st.sidebar.slider("k (shape)", 0.1, 4.0, 1.7, 0.1)
+scale_lambda = st.sidebar.slider("lambda (scale)", 1.0, 10.0, 5.6, 0.5)
 
 st.sidebar.subheader("Weights")
 rho = st.sidebar.slider("rho (hazard weight)", 0.0, 2.0, 0.6, 0.1)
 gamma = st.sidebar.slider("gamma (multiplicative weight)", 0.0, 2.0, 0.8, 0.1)
 
+# ==========================================
 # Display Mathematical Formula
+# ==========================================
 st.write("---")
-col1, col2 = st.columns(2)
-with col1:
-    st.write("**Current Fusion Formula:**")
-    if fusion_type == 'additive_1':
-        st.latex(r"r_{raw} = (1 - \rho) \cdot E[r] + \rho \cdot h(t)")
-    elif fusion_type == 'additive_2':
-        st.latex(r"r_{raw} = E[r] + \rho \cdot h(t)")
-    elif fusion_type == 'multiplicative':
-        st.latex(r"r_{raw} = E[r] \cdot (1 + \gamma \cdot h(t))")
-with col2:
-    st.write("**Strict Weibull Hazard formula:**")
-    st.latex(r"h(t) = \frac{k}{\lambda} \left( \frac{t}{\lambda} \right)^{k-1}")
+st.markdown("### Mathematical Formalization")
+
+# 1. Bayesian Part
+st.markdown("**1. Global Bayesian Expectation ($E[r]$)**")
+st.latex(r"E[r]_t = \frac{b_t}{a_t + b_t}")
+
+col_go, col_stop = st.columns(2)
+with col_go:
+    st.markdown("*Update on Go Trial:*")
+    st.latex(r"a_{t+1} = (1 - \alpha_g)a_0 + \alpha_g(a_t + \eta)")
+    st.latex(r"b_{t+1} = (1 - \alpha_g)b_0 + \alpha_g(b_t)")
+with col_stop:
+    st.markdown("*Update on Stop Trial:*")
+    st.latex(r"a_{t+1} = (1 - \alpha_s)a_0 + \alpha_s(a_t)")
+    st.latex(r"b_{t+1} = (1 - \alpha_s)b_0 + \alpha_s(b_t + 1)")
+
+# 2. Hazard Part
+st.markdown("**2. Local Weibull Hazard ($h(t)$)**")
+st.latex(r"h(t) = \frac{k}{\lambda} \left( \frac{t}{\lambda} \right)^{k-1}")
+
+# 3. Fusion Part
+st.markdown("**3. Current Fusion Formula ($r_{raw}$)**")
+if fusion_type == 'additive_1':
+    st.latex(r"r_{raw} = (1 - \rho) \cdot E[r]_t + \rho \cdot h(t)")
+elif fusion_type == 'additive_2':
+    st.latex(r"r_{raw} = E[r]_t + \rho \cdot h(t)")
+elif fusion_type == 'multiplicative':
+    st.latex(r"r_{raw} = E[r]_t \cdot (1 + \gamma \cdot h(t))")
 st.write("---")
+
+
 
 # Run Simulation
 # Simple Sequence: 20 Go (0), 1 Stop (1), 1 Go (0)
-sequence = [0] * 20 + [1] + [0] * 1
+sequence = [0] * 20 + [1] + [0] * 4 + [1] + [0]
 trials_x = np.arange(1, len(sequence) + 1)
 
 model = HDBM(alpha_go=alpha_go, alpha_stop=alpha_stop, eta=eta, rho=rho, 
@@ -162,6 +182,7 @@ fig.add_hline(y=1.0, line_dash="dot", line_color="black")
 
 # Add Vertical line for the Single Stop trial (Trial 21)
 fig.add_vline(x=21, line_dash="dash", line_color="orange", annotation_text="Stop Signal", annotation_position="top right")
+fig.add_vline(x=26, line_dash="dash", line_color="orange", annotation_text="Stop Signal", annotation_position="top right")
 
 fig.update_layout(
     xaxis_title="Trial Number",
@@ -186,3 +207,5 @@ summary_data = {
     "Combined r": [r_raw[i] for i in summary_indices]
 }
 st.table(pd.DataFrame(summary_data))
+
+# streamlit run sequential_app.py

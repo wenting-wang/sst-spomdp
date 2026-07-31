@@ -23,7 +23,6 @@ GLOBAL_IMG = BASE_DIR / 'outputs' / 'hazard_global.png'
 ORDER_GRID_IMG = BASE_DIR / 'outputs' / 'hazard_order.png'
 
 # --- PLOS Computational Biology Formatting ---
-# Max Width: 7.5 inches (19.05 cm)
 plt.rcParams['font.family'] = 'sans-serif'
 plt.rcParams['font.sans-serif'] = ['Arial', 'Helvetica', 'DejaVu Sans']
 
@@ -34,36 +33,39 @@ PANEL_LABEL_SIZE = 12
 
 # ===============================================
 
-# --- Discrete Weibull Functions ---
-def get_dw_pmf(q, beta, x_vals):
-    term1 = np.power(q, np.power(x_vals - 1, beta))
-    term2 = np.power(q, np.power(x_vals, beta))
-    return term1 - term2
+# --- Continuous Weibull Functions ---
+def get_cw_pdf(k, scale_lambda, x_vals):
+    """ Continuous Weibull Probability Density Function (PDF) """
+    return (k / scale_lambda) * np.power(x_vals / scale_lambda, k - 1) * np.exp(-np.power(x_vals / scale_lambda, k))
 
-def get_dw_hazard(q, beta, x_vals):
-    x = x_vals - 1 
-    term = np.power(x + 1, beta) - np.power(x, beta)
-    return 1 - np.power(q, term)
+def get_cw_hazard(k, scale_lambda, x_vals):
+    """ Continuous Weibull Hazard Function h(t) """
+    return (k / scale_lambda) * np.power(x_vals / scale_lambda, k - 1)
 
-def fit_discrete_weibull(data):
-    def dw_neg_log_likelihood(params, data):
-        q, beta = params
-        if q <= 0.001 or q >= 0.999 or beta <= 0.01: return 1e10
-        term1 = np.power(data, beta)
-        term2 = np.power(data + 1, beta)
-        q_delta = np.power(q, term2 - term1)
-        term_inside = 1 - q_delta
-        term_inside[term_inside < 1e-10] = 1e-10
-        return -np.sum(term1 * np.log(q) + np.log(term_inside))
+def fit_continuous_weibull(data):
+    """ Fit Continuous Weibull via Maximum Likelihood Estimation """
+    def cw_neg_log_likelihood(params, data):
+        k, scale_lambda = params
+        if k <= 0.01 or scale_lambda <= 0.01: return 1e10
+        
+        # log(PDF) = log(k) - log(lambda) + (k-1)*log(x/lambda) - (x/lambda)^k
+        term1 = np.log(k / scale_lambda)
+        term2 = (k - 1) * np.log(data / scale_lambda)
+        term3 = -np.power(data / scale_lambda, k)
+        
+        log_pdf = term1 + term2 + term3
+        return -np.sum(log_pdf)
 
-    initial_guess = [0.8, 1.5]
-    bounds = [(0.001, 0.999), (0.1, 10.0)]
+    # Initial guess: k=2.0, lambda=5.0
+    initial_guess = [2.0, 5.0]
+    # k usually bounded around [0.1, 10.0], lambda depends on max run length (e.g., [0.1, 30.0])
+    bounds = [(0.1, 10.0), (0.1, 30.0)]
     try:
-        res = minimize(dw_neg_log_likelihood, initial_guess, args=(data,), 
+        res = minimize(cw_neg_log_likelihood, initial_guess, args=(data,), 
                        bounds=bounds, method='L-BFGS-B')
         return res.x
     except:
-        return [0.5, 1.0]
+        return [1.0, 5.0]
 
 # --- Data Processing Functions ---
 def extract_runs_from_seq(seq):
@@ -118,8 +120,10 @@ def main():
     all_global_runs = np.array(all_global_runs)
     
     # ================= FITTING =================
-    print(">>> 2. Fitting Discrete Weibull Models...")
-    q_global, beta_global = fit_discrete_weibull(all_global_runs - 1)
+    print(">>> 2. Fitting Continuous Weibull Models...")
+    # Note: Use raw run lengths directly for continuous distribution
+    k_global, lambda_global = fit_continuous_weibull(all_global_runs)
+    print(f"    [Global] k (shape) = {k_global:.4f}, lambda (scale) = {lambda_global:.4f}")
     
     order_fits = {}
     order_empirical = {}
@@ -131,20 +135,22 @@ def main():
         runs_arr = np.array(info['runs'])
         if len(runs_arr) < 10: continue
             
-        q_f, beta_f = fit_discrete_weibull(runs_arr - 1)
-        order_fits[oid] = (q_f, beta_f)
+        k_f, lambda_f = fit_continuous_weibull(runs_arr)
+        order_fits[oid] = (k_f, lambda_f)
+        
+        print(f"    [{oid}] k = {k_f:.4f}, lambda = {lambda_f:.4f} (N={info['n_subj']})")
         
         df_emp = calculate_empirical_stats(runs_arr, max_x)
         order_empirical[oid] = df_emp
         
-        h_vals = get_dw_hazard(q_f, beta_f, x_plot)
+        h_vals = get_cw_hazard(k_f, lambda_f, x_plot)
         for x, h in zip(x_plot, h_vals):
             order_hazard_records.append({
                 'order_id': oid,
                 'go_run_length': x,
                 'fitted_hazard': h,
-                'q_param': q_f,
-                'beta_param': beta_f
+                'k_param': k_f,
+                'lambda_param': lambda_f
             })
 
     # ================= SAVING DATA =================
@@ -153,8 +159,8 @@ def main():
     ORDER_GRID_IMG.parent.mkdir(parents=True, exist_ok=True)
     
     df_global_stats = calculate_empirical_stats(all_global_runs, max_x)
-    df_global_stats['fitted_hazard'] = get_dw_hazard(q_global, beta_global, x_plot)
-    df_global_stats['fitted_pmf'] = get_dw_pmf(q_global, beta_global, x_plot)
+    df_global_stats['fitted_hazard'] = get_cw_hazard(k_global, lambda_global, x_plot)
+    df_global_stats['fitted_pdf'] = get_cw_pdf(k_global, lambda_global, x_plot)
     df_global_stats.to_csv(GLOBAL_HAZARD_CSV, index=False)
     pd.DataFrame(order_hazard_records).to_csv(ORDER_HAZARD_CSV, index=False)
 
@@ -170,7 +176,7 @@ def main():
     bins = np.arange(0.5, max_x + 1.5, 1)
     
     ax0.hist(hist_data, bins=bins, density=True, color='#e0e0e0', edgecolor='white', linewidth=0.5, label='Empirical Density')
-    line_pdf, = ax0.plot(x_plot, df_global_stats['fitted_pmf'], color="#333333", linewidth=1.5, label='Fitted Density')
+    line_pdf, = ax0.plot(x_plot, df_global_stats['fitted_pdf'], color="#333333", linewidth=1.5, label='Fitted PDF')
     
     ax0.set_xlabel('Go Run', fontsize=LABEL_SIZE)
     ax0.set_ylabel('Probability Density', fontsize=LABEL_SIZE)
@@ -181,8 +187,8 @@ def main():
     ax0.legend(frameon=False, fontsize=LEGEND_SIZE, loc='upper right')
 
     ax1 = axes1[1]
-    for oid, (q_f, beta_f) in order_fits.items():
-        h_vals = get_dw_hazard(q_f, beta_f, x_plot)
+    for oid, (k_f, lambda_f) in order_fits.items():
+        h_vals = get_cw_hazard(k_f, lambda_f, x_plot)
         ax1.plot(x_plot, h_vals, color='#b51f1f', alpha=0.3, linewidth=0.8)
     
     line_haz, = ax1.plot(x_plot, df_global_stats['fitted_hazard'], color="#b51f1f", linewidth=1.5, label='Fitted Hazard')
@@ -193,13 +199,10 @@ def main():
     
     ax1.set_xlabel('Go Run', fontsize=LABEL_SIZE)
     ax1.set_ylabel('Hazard', fontsize=LABEL_SIZE)
-    # Added negative buffer to left primary axis
     ax1.set_xlim(0, 21)
     ax1.set_ylim(-0.05, 1.05) 
     ax1.xaxis.set_major_locator(MaxNLocator(integer=True))
     ax1.set_xticks([1, 5, 10, 15, 20])
-    # Legend update 
-    # ax1.legend([err_emp, line_haz], ['Empirical Hazard', 'Fitted Hazard'], frameon=False, fontsize=LEGEND_SIZE, loc='lower right')
     ax1.legend([err_emp, line_haz], ['Empirical Hazard', 'Fitted Hazard'], 
            frameon=False, fontsize=LEGEND_SIZE, 
            loc='lower right', bbox_to_anchor=(1.02, -0.02))
@@ -214,12 +217,10 @@ def main():
 
     # ----- Plot 2: Per-Order Grid (4x4) -----
     fig2, axes2 = plt.subplots(4, 4, figsize=(7.5, 7.5))
-    
-    # Increased wspace slightly to 0.25 to make subplots wider
     plt.subplots_adjust(wspace=0.25, hspace=0.45, bottom=0.08, left=0.08, right=0.92, top=0.90)
     axes2 = axes2.flatten()
     
-    for idx, (oid, (q_f, beta_f)) in enumerate(order_fits.items()):
+    for idx, (oid, (k_f, lambda_f)) in enumerate(order_fits.items()):
         ax = axes2[idx]
         df_emp = order_empirical[oid]
         runs_arr = np.array(order_info_dict[oid]['runs'])
@@ -228,18 +229,15 @@ def main():
         order_num = int(oid.split('_')[1]) + 1
         title_str = f"Order {order_num} (N={n_subj})"
         
-        # 1. Twin axis for histogram (Bottom Layer)
         ax2 = ax.twinx()
         hist_data = runs_arr[runs_arr <= max_x]
         ax2.hist(hist_data, bins=bins, density=True, color='#e0e0e0', edgecolor='none', zorder=1)
         
-        # Secondary Y-axis styling (Density) - Zero buffer at the bottom
         ax2.set_ylim(0, 0.45) 
         ax2.set_yticks([0, 0.2, 0.4])
         ax2.spines['top'].set_visible(False)
         ax2.spines['left'].set_visible(False)
         ax2.spines['bottom'].set_visible(False)
-        
         ax2.spines['right'].set_visible(True)
         ax2.spines['right'].set_color('grey')
         ax2.spines['right'].set_linewidth(0.6)
@@ -249,11 +247,10 @@ def main():
         else:
             ax2.tick_params(axis='y', right=True, labelright=False, colors='grey', width=0.6)
 
-        # 2. Hazard line and scatter (Top Layer)
         ax.set_zorder(ax2.get_zorder() + 1)
         ax.patch.set_visible(False)
         
-        h_vals = get_dw_hazard(q_f, beta_f, x_plot)
+        h_vals = get_cw_hazard(k_f, lambda_f, x_plot)
         ax.plot(x_plot, h_vals, color="#b51f1f", linewidth=1.5, zorder=3)
         
         mask = (df_emp['n_at_risk'] > 0) & (df_emp['go_run_length'] <= max_x)
@@ -262,14 +259,10 @@ def main():
                     markersize=2.5, capsize=1, elinewidth=0.6, zorder=4)
         
         ax.set_title(title_str, fontsize=10, pad=5)
-        
-        # Buffer added below 0 to prevent cutting off scatter points
         ax.set_xlim(0, 21)
         ax.set_ylim(-0.05, 1.05)
-        
         ax.set_xticks([1, 5, 10, 15, 20])
         ax.tick_params(axis='x', bottom=True, labelbottom=True, labelsize=TICK_SIZE, width=0.6)
-        
         ax.set_yticks([0.0, 0.5, 1.0])
         
         ax.spines['top'].set_visible(False)
@@ -285,18 +278,15 @@ def main():
     for idx in range(len(order_fits), len(axes2)):
         axes2[idx].set_visible(False)
 
-    # 3. Create a centralized top legend
     hist_patch = mpatches.Patch(color='#e0e0e0', label='Empirical Density')
     emp_dots = mlines.Line2D([], [], color='white', marker='o', markerfacecolor='black', markeredgecolor='black', markersize=4, label='Empirical Hazard')
     fit_line = mlines.Line2D([], [], color='#b51f1f', linewidth=1.5, label='Fitted Hazard')
     
-    # Updated labels and order
     fig2.legend(handles=[hist_patch, emp_dots, fit_line], 
                 labels=['Empirical Density', 'Empirical Hazard', 'Fitted Hazard'],
                 loc='upper center', bbox_to_anchor=(0.5, 0.98), 
                 ncol=3, frameon=False, fontsize=LEGEND_SIZE)
 
-    # Changed Go Run Length to Go Run
     fig2.text(0.5, 0.02, 'Go Run', ha='center', fontsize=LABEL_SIZE)
     fig2.text(0.015, 0.5, 'Hazard', va='center', rotation='vertical', fontsize=LABEL_SIZE)
     fig2.text(0.97, 0.5, 'Probability Density', va='center', rotation=-90, fontsize=LABEL_SIZE, color='grey')
@@ -306,3 +296,20 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# [Global] k (shape) = 1.7795, lambda (scale) = 5.6175
+# [order_0] k = 1.7823, lambda = 5.6275 (N=402)
+# [order_1] k = 1.4873, lambda = 5.5649 (N=397)
+# [order_2] k = 4.5236, lambda = 5.4853 (N=255)
+# [order_3] k = 1.8903, lambda = 5.5147 (N=415)
+# [order_4] k = 1.9308, lambda = 5.6408 (N=367)
+# [order_5] k = 2.2441, lambda = 5.6480 (N=402)
+# [order_6] k = 1.8396, lambda = 5.5666 (N=388)
+# [order_7] k = 1.7163, lambda = 5.6412 (N=396)
+# [order_8] k = 1.5798, lambda = 5.6136 (N=433)
+# [order_9] k = 1.8191, lambda = 5.6470 (N=420)
+# [order_10] k = 1.7802, lambda = 5.5847 (N=364)
+# [order_11] k = 1.6446, lambda = 5.6282 (N=432)
+# [order_12] k = 1.6925, lambda = 5.6074 (N=390)
+

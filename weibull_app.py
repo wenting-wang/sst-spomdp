@@ -13,6 +13,12 @@ Adjust the **Shape (k)** and **Scale (λ)** parameters in the sidebar to see how
 transform the PDF, Survival, and Hazard functions.
 """)
 
+# Display Mathematical Formula
+st.write("---")
+st.write("**Strict Weibull Hazard formula:**")
+st.latex(r"h(t) = \frac{k}{\lambda} \left( \frac{t}{\lambda} \right)^{k-1}")
+st.write("---")
+
 # Sidebar Sliders
 st.sidebar.header("Distribution Parameters")
 k = st.sidebar.slider("Shape Parameter (k)", min_value=0.1, max_value=5.0, value=1.5, step=0.1, 
@@ -65,9 +71,9 @@ st.plotly_chart(fig, use_container_width=True)
 st.info(f"""
 ### Quick Insights:
 * **When k = 1:** The distribution is **Exponential**. The Hazard function is a flat line (constant risk).
-* **When k < 1:** The Hazard is decreasing (Infant Mortality period).
-* **When k > 1:** The Hazard is increasing (Wear-out/Aging period).
-* **Scale (λ)**: Changing this value scales the time axis. The 63.2 percentile of the distribution is always equal to λ, regardless of k.
+* **When k < 1:** The Hazard is decreasing.
+* **When k > 1:** The Hazard is increasing.
+* **Scale (λ)**: Changing this value scales the time axis. 
 """)
 
 # streamlit run weibull_app.py
