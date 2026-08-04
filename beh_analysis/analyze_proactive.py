@@ -9,14 +9,15 @@ import random
 # --- CONFIGURATION ---
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_FILE = BASE_DIR / 'data' / 'subject_go_runs_detailed.csv'
-OUTPUT_IMG = BASE_DIR / 'outputs' / 'proactive_control.png'
+OUTPUT_IMG = BASE_DIR / 'outputs' / 'proactive_control_corrected.png'
 
-MAX_POS = 8
+MAX_POS = 20
 DETREND_MACRO_FATIGUE = True 
 
 # --- STABLE THRESHOLDS ---
-STABLE_SLOPE_THRES = 5.0     
-STABLE_CURVE_THRES = 2.0     
+# Adjusted for Z-score magnitude (values typically between -3 and 3)
+STABLE_SLOPE_THRES = 0.05     
+STABLE_CURVE_THRES = 0.02     
 
 def detrend_series(y_array):
     if len(y_array) < 10: 
@@ -29,7 +30,7 @@ def detrend_series(y_array):
 def fit_weighted_trends(group):
     g = group[group['go_position'] >= 2]
     x = g['go_position'].values
-    y = g['mean_rt'].values
+    y = g['rt_zscore'].values  # Fitting directly on z-score now
     w = np.sqrt(g['count'].values) 
     
     if len(x) >= 3:
@@ -69,7 +70,7 @@ def fit_weighted_trends(group):
     })
 
 def main():
-    print(">>> Loading detailed data for 5-Strategy Analysis...")
+    print(">>> Loading detailed data for corrected 5-Strategy Analysis...")
     if not DATA_FILE.exists():
         print(f"Error: Could not find {DATA_FILE}")
         return
@@ -78,62 +79,54 @@ def main():
     df = df.dropna(subset=['rt'])
     df = df.sort_values(['subject_id', 'block', 'run_index', 'go_position'])
     
+    # 1. Detrend Macro Fatigue (if enabled)
     if DETREND_MACRO_FATIGUE:
         print(">>> [ON] Applying macro-fatigue detrending per block...")
         with warnings.catch_warnings():
             warnings.simplefilter('ignore')
             df['rt'] = df.groupby(['subject_id', 'block'])['rt'].transform(detrend_series)
 
+    # 2. GLOBAL Z-SCORING: Calculate mean and std across ALL trials for each subject
+    print(">>> Calculating global session-wise Z-scores...")
+    subj_global_stats = df.groupby('subject_id')['rt'].agg(global_mean='mean', global_std='std').reset_index()
+    df = df.merge(subj_global_stats, on='subject_id')
+    df['rt_zscore'] = (df['rt'] - df['global_mean']) / df['global_std']
+
+    # 3. Filter to max position of interest
     df_filtered = df[df['go_position'] <= MAX_POS].copy()
     
+    # 4. Group by position
     subj_pos = df_filtered.groupby(['subject_id', 'go_position']).agg(
-        mean_rt=('rt', 'mean'), count=('rt', 'count')
+        rt_zscore=('rt_zscore', 'mean'), 
+        count=('rt_zscore', 'count')
     ).reset_index()
     
-    required_positions = set(range(MAX_POS + 1))
-    valid_subj_mask = subj_pos.groupby('subject_id')['go_position'].apply(lambda x: required_positions.issubset(set(x)))
-    valid_subjects = valid_subj_mask[valid_subj_mask].index
-    subj_pos = subj_pos[subj_pos['subject_id'].isin(valid_subjects)]
+    # NOTE: Removed the strict valid_subj_mask constraint here to prevent survivorship bias
 
-    print(">>> Classifying subjects mathematically...")
+    print(">>> Classifying subjects mathematically based on Z-scores...")
     with warnings.catch_warnings():
         warnings.simplefilter('ignore')
         trends_df = subj_pos.groupby('subject_id').apply(fit_weighted_trends).reset_index().dropna()
 
-    pivot_df = subj_pos.pivot(index='subject_id', columns='go_position', values='mean_rt')
-    pivot_df = pivot_df.loc[trends_df['subject_id']] 
-    
-    mean_rt_subj = pivot_df.mean(axis=1)
-    std_rt_subj = pivot_df.std(axis=1, ddof=0)
-    pivot_df_z = pivot_df.sub(mean_rt_subj, axis=0).div(std_rt_subj, axis=0)
-    
-    pivot_df_z['strategy'] = trends_df.set_index('subject_id')['strategy']
-    pivot_df_z_long = pivot_df_z.reset_index().melt(
-        id_vars=['subject_id', 'strategy'], var_name='go_position', value_name='rt_zscore'
-    )
+    pivot_df_z_long = subj_pos.merge(trends_df[['subject_id', 'strategy']], on='subject_id')
     pivot_df_z_long['go_position'] = pd.to_numeric(pivot_df_z_long['go_position'])
 
     # ================= VISUALIZATION =================
     print(">>> Generating grid plots...")
     OUTPUT_IMG.parent.mkdir(parents=True, exist_ok=True)
     
-    # Custom GridSpec Layout: 
-    # Row 0: 3 large plots (spans 5 cols each out of 15)
-    # Row 1: 5 small plots (spans 3 cols each out of 15)
     fig = plt.figure(figsize=(24, 12))
     gs = fig.add_gridspec(2, 15)
-    # sns.set_theme(style="whitegrid")
     sns.set_theme(style="ticks")
     
     pal = {
-        'Stable (Flat)': '#7f8c8d',        # Gray
-        'Slowing Down': '#e74c3c',         # Red
-        'Speeding Up': '#2ecc71',          # Green
-        'Fast-then-Slow (U-Shape)': '#f39c12', # Orange
-        'Slow-then-Fast (Inv-U)': '#9b59b6'    # Purple
+        'Stable (Flat)': '#7f8c8d',
+        'Slowing Down': '#e74c3c',
+        'Speeding Up': '#2ecc71',
+        'Fast-then-Slow (U-Shape)': '#f39c12',
+        'Slow-then-Fast (Inv-U)': '#9b59b6'
     }
     
-    # Order for plotting
     strat_order = ['Stable (Flat)', 'Slowing Down', 'Speeding Up', 'Fast-then-Slow (U-Shape)', 'Slow-then-Fast (Inv-U)']
 
     def draw_stop_divider(ax, label=True):
@@ -152,7 +145,7 @@ def main():
     title_suffix = " (Macro Detrended)" if DETREND_MACRO_FATIGUE else ""
     ax_global.set_title(f'Global Mean Z-Scored RT Trajectory{title_suffix}', fontweight='bold')
     ax_global.set_xlabel('Go Trial Position (0 = Baseline)')
-    ax_global.set_ylabel('Z-Scored RT')
+    ax_global.set_ylabel('Global Z-Scored RT')
     ax_global.set_xticks(range(0, MAX_POS + 1))
     draw_stop_divider(ax_global)
 
@@ -185,25 +178,21 @@ def main():
         fill=False, edgecolor='black', linestyle='--', linewidth=1.5, zorder=0
     )
     ax_scatter.add_patch(rect)
-    ax_scatter.set_title('Mathematical Feature Space Mapping', fontweight='bold')
+    ax_scatter.set_title('Mathematical Feature Space Mapping (Z-Space)', fontweight='bold')
     ax_scatter.set_xlabel('Linear Slope Coefficient')
     ax_scatter.set_ylabel('Quadratic Curve Coefficient')
-    ax_scatter.set_xlim(-40, 50)
-    ax_scatter.set_ylim(-20, 20)
 
     # --- BOTTOM ROW: 5 Separate Strategy Subplots ---
     axes_strat = []
-    random.seed(42) # Reproducible traces
+    random.seed(42) 
     
     for i, strategy in enumerate(strat_order):
-        # Share Y axis with the first subplot to allow magnitude comparison
         ax_strat = fig.add_subplot(gs[1, i*3:(i+1)*3], sharey=axes_strat[0] if i > 0 else None)
         axes_strat.append(ax_strat)
         
         strat_data = pivot_df_z_long[pivot_df_z_long['strategy'] == strategy]
-        
-        # 1. Faint Background Traces (Draw 10 subjects per group)
         strat_subjs = trends_df[trends_df['strategy'] == strategy]['subject_id'].tolist()
+        
         if len(strat_subjs) >= 10:
             sampled_subjs = random.sample(strat_subjs, 10)
             for subj in sampled_subjs:
@@ -211,7 +200,6 @@ def main():
                 ax_strat.plot(subj_data['go_position'], subj_data['rt_zscore'], 
                               color=pal[strategy], alpha=0.15, linewidth=1.5, zorder=5)
 
-        # 2. Bold Mean Line
         sns.lineplot(
             data=strat_data, x='go_position', y='rt_zscore', 
             errorbar=('ci', 95), marker='o', ax=ax_strat, color=pal[strategy], linewidth=3.5, zorder=10
@@ -221,9 +209,8 @@ def main():
         ax_strat.set_xlabel('Go Trial Position')
         ax_strat.set_xticks(range(0, MAX_POS + 1))
         
-        # Only label Y axis and Stop line text on the first plot to keep it clean
         if i == 0:
-            ax_strat.set_ylabel('Mean Z-Scored RT')
+            ax_strat.set_ylabel('Mean Global Z-Scored RT')
             draw_stop_divider(ax_strat, label=True)
         else:
             ax_strat.set_ylabel('')
@@ -231,7 +218,6 @@ def main():
             draw_stop_divider(ax_strat, label=False)
 
     sns.despine()
-    
     plt.tight_layout()
     plt.savefig(OUTPUT_IMG, dpi=300)
     print(f">>> Plot saved successfully to: {OUTPUT_IMG}")

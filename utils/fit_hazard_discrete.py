@@ -176,10 +176,22 @@ def main():
     bins = np.arange(0.5, max_x + 1.5, 1)
     
     ax0.hist(hist_data, bins=bins, density=True, color='#e0e0e0', edgecolor='white', linewidth=0.5, label='Empirical Density')
-    line_pdf, = ax0.plot(x_plot, df_global_stats['fitted_pmf'], color="#333333", linewidth=1.5, label='Fitted Density')
+    # line_pdf, = ax0.plot(x_plot, df_global_stats['fitted_pmf'], color="#333333", linewidth=1.5, label='Fitted Density')
+    line_pdf, = ax0.plot(
+        x_plot, df_global_stats['fitted_pmf'], 
+        color="#333333", 
+        linewidth=1.5, 
+        marker='o',              
+        markersize=4,            
+        markeredgecolor='white',  
+        markeredgewidth=1,        
+        label='Fitted PMF'        
+    )
+    
     
     ax0.set_xlabel('Go Run', fontsize=LABEL_SIZE)
-    ax0.set_ylabel('Probability Density', fontsize=LABEL_SIZE)
+    # ax0.set_ylabel('Probability Density', fontsize=LABEL_SIZE)
+    ax0.set_ylabel('Probability Mass', fontsize=LABEL_SIZE)
     ax0.set_xlim(0, 21)
     ax0.set_ylim(0, ax0.get_ylim()[1]) 
     ax0.xaxis.set_major_locator(MaxNLocator(integer=True))
@@ -191,7 +203,18 @@ def main():
         h_vals = get_dw_hazard(q_f, beta_f, x_plot)
         ax1.plot(x_plot, h_vals, color='#b51f1f', alpha=0.3, linewidth=0.8)
     
-    line_haz, = ax1.plot(x_plot, df_global_stats['fitted_hazard'], color="#b51f1f", linewidth=1.5, label='Fitted Hazard')
+    # line_haz, = ax1.plot(x_plot, df_global_stats['fitted_hazard'], color="#b51f1f", linewidth=1.5, label='Fitted Hazard')
+    line_haz, = ax1.plot(
+    x_plot, df_global_stats['fitted_hazard'], 
+    color="#b51f1f", 
+    linewidth=1.5, 
+    marker='o',              
+    markersize=4,             
+    markeredgecolor='white',  
+    markeredgewidth=1,        
+    label='Fitted Hazard'
+    )
+    
     mask = (df_global_stats['n_at_risk'] > 0) & (df_global_stats['go_run_length'] <= 20)
     err_emp = ax1.errorbar(df_global_stats[mask]['go_run_length'], df_global_stats[mask]['empirical_hazard'], 
                            yerr=df_global_stats[mask]['se'], fmt='o', color='black', 
@@ -260,7 +283,16 @@ def main():
         ax.patch.set_visible(False)
         
         h_vals = get_dw_hazard(q_f, beta_f, x_plot)
-        ax.plot(x_plot, h_vals, color="#b51f1f", linewidth=1.5, zorder=3)
+        # ax.plot(x_plot, h_vals, color="#b51f1f", linewidth=1.5, zorder=3)
+        ax.plot(x_plot, h_vals, 
+                color="#b51f1f", 
+                linewidth=1.5, 
+                marker='o',               
+                markersize=4,            
+                markeredgecolor='white',  
+                markeredgewidth=1,        
+                zorder=3                  
+            )
         
         mask = (df_emp['n_at_risk'] > 0) & (df_emp['go_run_length'] <= max_x)
         ax.errorbar(df_emp[mask]['go_run_length'], df_emp[mask]['empirical_hazard'],
@@ -309,6 +341,10 @@ def main():
     
     fig2.savefig(ORDER_GRID_IMG, dpi=300, bbox_inches='tight')
     print(f"Done! Plots generated:\n  - {GLOBAL_IMG}\n  - {ORDER_GRID_IMG}")
+    
+    # print fitted hazard as a list for use in HDBM model (type: list of floats)
+    fitted_hazard_global = get_dw_hazard(q_global, beta_global, x_plot)
+    print(f"Fitted Global Hazard (list of floats):\n{fitted_hazard_global.tolist()}")
 
 if __name__ == "__main__":
     main()
@@ -328,3 +364,6 @@ if __name__ == "__main__":
 # [order_10] q = 0.9265, beta = 1.6040 (N=364)
 # [order_11] q = 0.9122, beta = 1.4835 (N=432)
 # [order_12] q = 0.9145, beta = 1.5059 (N=390)
+
+# Fitted Global Hazard (list of floats):
+# [0.07252758332373088, 0.14257722468970535, 0.1895734673061642, 0.227324974738488, 0.2594647269947937, 0.28769287782116837, 0.31298041466296533, 0.335947863891351, 0.3570220441051599, 0.3765122697214067, 0.3946516400170571, 0.4116212474807469, 0.4275652539495114, 0.4426007386426758, 0.4568243856174501, 0.4703171735810452, 0.48314775536348675, 0.49537495043153557, 0.5070496205964743, 0.5182161066073958]
