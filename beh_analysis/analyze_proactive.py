@@ -9,23 +9,14 @@ import random
 # --- CONFIGURATION ---
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_FILE = BASE_DIR / 'data' / 'subject_go_runs_detailed.csv'
-OUTPUT_IMG = BASE_DIR / 'outputs' / 'proactive_control_corrected.png'
+OUTPUT_IMG = BASE_DIR / 'outputs' / 'proactive_control.png'
 
 MAX_POS = 20
-DETREND_MACRO_FATIGUE = True 
 
 # --- STABLE THRESHOLDS ---
 # Adjusted for Z-score magnitude (values typically between -3 and 3)
 STABLE_SLOPE_THRES = 0.05     
 STABLE_CURVE_THRES = 0.02     
-
-def detrend_series(y_array):
-    if len(y_array) < 10: 
-        return y_array
-    x = np.arange(len(y_array))
-    slope, intercept = np.polyfit(x, y_array, 1)
-    predicted = slope * x + intercept
-    return y_array - predicted + np.mean(y_array)
 
 def fit_weighted_trends(group):
     g = group[group['go_position'] >= 2]
@@ -79,23 +70,16 @@ def main():
     df = df.dropna(subset=['rt'])
     df = df.sort_values(['subject_id', 'block', 'run_index', 'go_position'])
     
-    # 1. Detrend Macro Fatigue (if enabled)
-    if DETREND_MACRO_FATIGUE:
-        print(">>> [ON] Applying macro-fatigue detrending per block...")
-        with warnings.catch_warnings():
-            warnings.simplefilter('ignore')
-            df['rt'] = df.groupby(['subject_id', 'block'])['rt'].transform(detrend_series)
-
-    # 2. GLOBAL Z-SCORING: Calculate mean and std across ALL trials for each subject
+    # 1. GLOBAL Z-SCORING: Calculate mean and std across ALL trials for each subject
     print(">>> Calculating global session-wise Z-scores...")
     subj_global_stats = df.groupby('subject_id')['rt'].agg(global_mean='mean', global_std='std').reset_index()
     df = df.merge(subj_global_stats, on='subject_id')
     df['rt_zscore'] = (df['rt'] - df['global_mean']) / df['global_std']
 
-    # 3. Filter to max position of interest
+    # 2. Filter to max position of interest
     df_filtered = df[df['go_position'] <= MAX_POS].copy()
     
-    # 4. Group by position
+    # 3. Group by position
     subj_pos = df_filtered.groupby(['subject_id', 'go_position']).agg(
         rt_zscore=('rt_zscore', 'mean'), 
         count=('rt_zscore', 'count')
@@ -142,8 +126,7 @@ def main():
         data=pivot_df_z_long, x='go_position', y='rt_zscore', 
         errorbar=('ci', 95), marker='o', ax=ax_global, color='black'
     )
-    title_suffix = " (Macro Detrended)" if DETREND_MACRO_FATIGUE else ""
-    ax_global.set_title(f'Global Mean Z-Scored RT Trajectory{title_suffix}', fontweight='bold')
+    ax_global.set_title('Global Mean Z-Scored RT Trajectory', fontweight='bold')
     ax_global.set_xlabel('Go Trial Position (0 = Baseline)')
     ax_global.set_ylabel('Global Z-Scored RT')
     ax_global.set_xticks(range(0, MAX_POS + 1))

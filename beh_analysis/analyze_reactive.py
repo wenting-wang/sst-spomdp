@@ -7,7 +7,7 @@ from pathlib import Path
 # --- CONFIGURATION ---
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_FILE = BASE_DIR / 'data' / 'subject_go_runs_detailed.csv'
-OUTPUT_IMG = BASE_DIR / 'outputs' / 'reactive_control.png'
+OUTPUT_IMG = BASE_DIR / 'outputs' / 'reactive_control_1.png'
 
 def main():
     print(">>> Loading detailed data for Reactive Analysis...")

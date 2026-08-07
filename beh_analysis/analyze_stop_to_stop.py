@@ -12,7 +12,7 @@ LIST_FILE = BASE_DIR / 'data' / 'clinical_behavior.csv'
 DATA_ROOT = Path('/Users/w/Desktop/data/sst_valid_base/')
 
 OUTPUT_CSV = BASE_DIR / 'data' / 'stop_to_stop_transitions.csv'
-OUTPUT_IMG = BASE_DIR / 'outputs' / 'sequential_stop.png'
+OUTPUT_IMG = BASE_DIR / 'outputs' / 'stop_to_stop.png'
 
 def extract_data(file_path: Path, original_fname: str):
     try:

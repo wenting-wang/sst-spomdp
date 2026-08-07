@@ -2,16 +2,22 @@ import sys
 import pandas as pd
 import numpy as np
 from pathlib import Path
-import zipfile
 import warnings
+import re
 
 # --- CONFIGURATION ---
 BASE_DIR = Path(__file__).resolve().parent.parent
 LIST_FILE = BASE_DIR / 'data' / 'clinical_behavior.csv'
-DATA_ROOT = Path('/Users/w/Desktop/data/sst_valid_base/')
+
+# Set to the directory containing the independent subject CSVs generated previously
+DATA_ROOT = Path('/Users/w/Desktop/data/sst_valid_base_detrend/')
 
 OUTPUT_FILE_DETAILED = BASE_DIR / 'data' / 'subject_go_runs_detailed.csv'
 OUTPUT_FILE_SUMMARY = BASE_DIR / 'data' / 'subject_go_runs_summary.csv'
+
+# --- MODE SELECTION ---
+# Options: 'raw' for original RT, 'detrended' for exponentially detrended RT
+RT_MODE = 'detrended' 
 
 def extract_go_runs(is_go_array, rt_array, acc_array, stop_acc_array, ssd_array):
     """
@@ -32,7 +38,7 @@ def extract_go_runs(is_go_array, rt_array, acc_array, stop_acc_array, ssd_array)
     current_prev_stop_ssd = np.nan
     
     for go_flag, rt, acc, stop_acc, ssd in zip(is_go_array, rt_array, acc_array, stop_acc_array, ssd_array):
-        if not go_flag: # It's a Stop trial
+        if not go_flag: 
             seen_first_stop = True
             if current_run_rts: 
                 runs.append({
@@ -50,13 +56,12 @@ def extract_go_runs(is_go_array, rt_array, acc_array, stop_acc_array, ssd_array)
             current_pos0_rt = last_go_rt
             current_pos0_acc = last_go_acc
             
-            # Update the Stop parameters that triggered this upcoming run
             if pd.notna(stop_acc):
                 current_prev_stop_acc = stop_acc
             if pd.notna(ssd):
                 current_prev_stop_ssd = ssd
             
-        else: # It's a Go trial
+        else: 
             if seen_first_stop:
                 current_run_rts.append(rt)
                 current_run_accs.append(acc)
@@ -77,48 +82,34 @@ def extract_go_runs(is_go_array, rt_array, acc_array, stop_acc_array, ssd_array)
         
     return runs
 
-def extract_data(file_path: Path, original_fname: str):
+def extract_data_from_csv(file_path: Path, mode: str):
     """
-    Loads raw CSV data directly from a ZIP archive or a CSV file.
+    Loads processed CSV data directly.
     """
     try:
-        df = None
-        # Added 'sst_ssd_dur' to use_cols
-        use_cols = ['sst_expcon', 'sst_primaryrt', 'sst_choiceacc', 'sst_inhibitacc', 'sst_ssd_dur']
-        
-        if file_path.suffix.lower() == '.zip':
-            csv_name = original_fname.replace('.zip', '')
-            internal_path = f"SST/baseline_year_1_arm_1/{csv_name}"
+        df = pd.read_csv(file_path)
             
-            with zipfile.ZipFile(file_path, 'r') as z:
-                if internal_path in z.namelist():
-                    with z.open(internal_path) as f:
-                        df = pd.read_csv(f, usecols=use_cols)
-                else:
-                    csv_files = [name for name in z.namelist() if name.endswith('.csv')]
-                    if not csv_files: return None, None, None, None, None
-                    with z.open(csv_files[0]) as f:
-                        df = pd.read_csv(f, usecols=use_cols)
-        else:
-            df = pd.read_csv(file_path, usecols=use_cols)
-            
-        if df is None or df.empty:
+        if df.empty or len(df) != 360:
             return None, None, None, None, None
             
         is_go = df['sst_expcon'].astype(str).str.strip().str.lower() == 'gotrial'
         is_go = is_go.to_numpy()
         
-        rts = pd.to_numeric(df['sst_primaryrt'], errors='coerce').to_numpy()
+        # Select RT column based on the configuration mode
+        target_rt_col = 'sst_primaryrt_detrended' if mode == 'detrended' else 'sst_primaryrt'
+        
+        rts = pd.to_numeric(df[target_rt_col], errors='coerce').to_numpy()
         accs = pd.to_numeric(df['sst_choiceacc'], errors='coerce').to_numpy()
         stop_accs = pd.to_numeric(df['sst_inhibitacc'], errors='coerce').to_numpy()
         ssds = pd.to_numeric(df['sst_ssd_dur'], errors='coerce').to_numpy()
         
         return is_go, rts, accs, stop_accs, ssds
     except Exception as e:
+        print(f"Error reading {file_path.name}: {e}")
         return None, None, None, None, None
 
 def main():
-    print(">>> Scanning subjects to calculate go runs...")
+    print(f">>> Scanning subjects to calculate go runs (Mode: {RT_MODE})...")
     
     if not LIST_FILE.exists():
         print(f"Error: Could not find {LIST_FILE}")
@@ -135,20 +126,20 @@ def main():
     summary_results = []
     
     for i, fname in enumerate(file_list):
-        full_path = DATA_ROOT / fname
+        # Extract ID and construct new path
+        match = re.search(r'INV[A-Z0-9]+', fname)
+        if not match:
+            continue
+            
+        subject_id = match.group(0)
+        full_path = DATA_ROOT / f"{subject_id}.csv"
         
         if not full_path.exists():
-            clean_fname = fname.replace('.zip', '')
-            extracted_path = DATA_ROOT / 'SST' / 'baseline_year_1_arm_1' / clean_fname
-            if extracted_path.exists():
-                full_path = extracted_path
-            else:
-                continue
+            continue
                 
-        is_go, rts, accs, stop_accs, ssds = extract_data(full_path, fname)
+        is_go, rts, accs, stop_accs, ssds = extract_data_from_csv(full_path, RT_MODE)
         
         if is_go is not None and len(is_go) == 360:
-            subject_id = fname.replace('.zip', '').split('_baseline_')[0].replace('NDAR_', '')
             
             # Split Blocks
             is_go_b1, rts_b1, accs_b1, stop_accs_b1, ssds_b1 = is_go[:180], rts[:180], accs[:180], stop_accs[:180], ssds[:180]
