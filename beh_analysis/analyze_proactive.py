@@ -9,17 +9,20 @@ import random
 # --- CONFIGURATION ---
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_FILE = BASE_DIR / 'data' / 'subject_go_runs_detailed.csv'
-OUTPUT_IMG = BASE_DIR / 'outputs' / 'proactive_control.png'
+OUTPUT_IMG = BASE_DIR / 'outputs' / 'proactive_control_vertex_curve.png'
 
 MAX_POS = 20
 
 # --- STABLE THRESHOLDS ---
 # Adjusted for Z-score magnitude (values typically between -3 and 3)
-STABLE_SLOPE_THRES = 0.05     
-STABLE_CURVE_THRES = 0.02     
+# STABLE_SLOPE_THRES = 0.05     
+# STABLE_CURVE_THRES = 0.02     
+
+STABLE_SLOPE_THRES = 0.03
+STABLE_CURVE_THRES = 0.01 
 
 def fit_weighted_trends(group):
-    g = group[group['go_position'] >= 2]
+    g = group[group['go_position'] >= 3]  # Focus on positions 3 and above for trend fitting
     x = g['go_position'].values
     y = g['rt_zscore'].values  # Fitting directly on z-score now
     w = np.sqrt(g['count'].values) 
@@ -85,8 +88,6 @@ def main():
         count=('rt_zscore', 'count')
     ).reset_index()
     
-    # NOTE: Removed the strict valid_subj_mask constraint here to prevent survivorship bias
-
     print(">>> Classifying subjects mathematically based on Z-scores...")
     with warnings.catch_warnings():
         warnings.simplefilter('ignore')
@@ -147,23 +148,32 @@ def main():
         v = strat_counts.get(category, 0)
         ax_bar.text(i, v + (v*0.02), str(v), ha='center', va='bottom', fontweight='bold')
 
-    # --- TOP ROW [0, 10:15] Scatter Mapping ---
+    # --- TOP ROW [0, 10:15] Scatter Mapping (MODIFIED FOR VERTEX VS CURVE) ---
     ax_scatter = fig.add_subplot(gs[0, 10:15])
+    
+    # Filter out invalid vertices to prevent x-axis distortion
+    valid_vertex_df = trends_df[trends_df['vertex'] != -999]
+    
     sns.scatterplot(
-        data=trends_df, x='linear_slope', y='quadratic_curve', hue='strategy',
+        data=valid_vertex_df, x='vertex', y='quadratic_curve', hue='strategy',
         hue_order=strat_order, palette=pal, alpha=0.6, s=20, ax=ax_scatter
     )
+    
     ax_scatter.axhline(0, color='black', linestyle='--')
-    ax_scatter.axvline(0, color='black', linestyle='--')
-    rect = plt.Rectangle(
-        (-STABLE_SLOPE_THRES, -STABLE_CURVE_THRES), 
-        STABLE_SLOPE_THRES * 2, STABLE_CURVE_THRES * 2, 
-        fill=False, edgecolor='black', linestyle='--', linewidth=1.5, zorder=0
-    )
-    ax_scatter.add_patch(rect)
-    ax_scatter.set_title('Mathematical Feature Space Mapping (Z-Space)', fontweight='bold')
-    ax_scatter.set_xlabel('Linear Slope Coefficient')
-    ax_scatter.set_ylabel('Quadratic Curve Coefficient')
+    
+    # Highlight the valid vertex range (Vertical band for U-shape/Inv-U detection)
+    ax_scatter.axvspan(2.5, MAX_POS - 0.5, color='gray', alpha=0.1, zorder=0)
+    
+    # Highlight the stable quadratic curve threshold (Horizontal band)
+    ax_scatter.axhspan(-STABLE_CURVE_THRES, STABLE_CURVE_THRES, color='gray', alpha=0.1, zorder=0)
+    
+    ax_scatter.set_title('Mathematical Feature Space (Vertex vs Curve)', fontweight='bold')
+    ax_scatter.set_xlabel('Vertex Position')
+    ax_scatter.set_ylabel('Quadratic Curve Coefficient (a)')
+    
+    # Set strict axis limits to focus on the dense clusters and filter out vertex noise from linear models
+    ax_scatter.set_xlim(-10, MAX_POS + 10)
+    ax_scatter.set_ylim(-0.15, 0.15)
 
     # --- BOTTOM ROW: 5 Separate Strategy Subplots ---
     axes_strat = []

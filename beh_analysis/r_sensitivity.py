@@ -64,6 +64,10 @@ def main():
     print(f"Loading parameters for Subject: {SUBJECT_ID}...")
     base_params = get_subject_params(SUBJECT_ID, PARAMS_CSV)
     
+    print("Base Parameters prepared:")
+    for k, v in base_params.items():
+        print(f"  {k}: {v:.4f}")
+    
     # We set tau to 0 as in your fig_dynamics.py script for isolated testing
     base_params['tau'] = 0 
     
