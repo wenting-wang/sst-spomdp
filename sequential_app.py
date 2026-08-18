@@ -12,7 +12,9 @@ class HDBM:
     HDBM integrating Beta-Bayesian global updating with a non-linearly 
     distorted objective Weibull hazard in Log-odds space.
     """
-    def __init__(self, alpha_go=0.85, alpha_stop=0.85, a0=5.0, b0=1.0, omega=5.0, gamma=2.0):
+    # def __init__(self, alpha_go=0.85, alpha_stop=0.85, a0=5.0, b0=1.0, omega=5.0, gamma=2.0):
+    def __init__(self, alpha_go=0.85, alpha_stop=0.85, a0=0.83, b0=0.17, omega=5.0, gamma=2.0):
+    
         self.alpha_go = alpha_go
         self.alpha_stop = alpha_stop
         self.a0 = a0
@@ -85,7 +87,7 @@ st.markdown("Generates full-range probabilities and precise non-linear dynamics 
 st.sidebar.header("Model Configuration")
 st.sidebar.markdown("**Shape Control:**")
 gamma = st.sidebar.slider("gamma (Probability Distortion)", 0.1, 5.0, 3.0, 0.1)
-omega = st.sidebar.slider("omega (Hazard Evidence Scale)", -5.0, 25.0, 15.0, 0.5)
+omega = st.sidebar.slider("omega (Hazard Evidence Scale)", -5.0, 12.0, 5.0, 0.5)
 
 st.sidebar.markdown("---")
 st.sidebar.markdown("**Learning Control:**")
@@ -147,4 +149,4 @@ fig.update_xaxes(tickmode='linear', tick0=1, dtick=1)
 st.plotly_chart(fig, use_container_width=True)
 
 
-# streamlit run sequential_app_2.py
+# streamlit run sequential_app.py

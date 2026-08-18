@@ -9,7 +9,8 @@ class HDBM:
     HDBM integrating Beta-Bayesian global updating with a non-linearly 
     distorted objective Weibull hazard in Log-odds space.
     """
-    def __init__(self, alpha_go=0.85, alpha_stop=0.85, a0=5.0, b0=1.0, omega=5.0, gamma=2.0):
+    # def __init__(self, alpha_go=0.85, alpha_stop=0.85, a0=5.0, b0=1.0, omega=5.0, gamma=2.0):
+    def __init__(self, alpha_go=0.85, alpha_stop=0.85, a0=0.833, b0=0.167, omega=5.0, gamma=2.0):
         self.alpha_go = alpha_go
         self.alpha_stop = alpha_stop
         self.a0 = a0

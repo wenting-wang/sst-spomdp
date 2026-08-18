@@ -14,7 +14,7 @@
 set -eo pipefail
 
 # ==============================================================================
-# 1A. TEST MODE CONFIGURATION (Uncomment to use for quick sanity checks)
+# 0. TEST PIPELINE CONFIGURATION
 # ==============================================================================
 # N_SIMS=100
 # GRID_POINTS=10
@@ -23,21 +23,22 @@ set -eo pipefail
 # REC_K=5
 # REC_NUM_POST=100
 
-# ==============================================================================
-# 1B. PRODUCTION MODE CONFIGURATION (Uncomment to use for actual run)
-# ==============================================================================
-N_SIMS=20000             
-GRID_POINTS=21
+# # ==============================================================================
+# # 1. PIPELINE CONFIGURATION
+# # ==============================================================================
+N_SIMS=100000
+GRID_POINTS=51
 EPOCHS=1000               
 BATCH_SIZE=128
 REC_K=100
-REC_NUM_POST=1000
+REC_NUM_POST=2000
 
+MODEL_FILE="hdbm_2p_v1"
+
+RAW_DATA_DIR="/u/wenwang/data/sst_valid_base"
 # ==============================================================================
 # 2. ENVIRONMENT SETUP
 # ==============================================================================
-MODEL_FILE="tesbi_hdbm_3p_v1"
-
 export OMP_WAIT_POLICY=PASSIVE
 export OMP_NUM_THREADS=1
 export MKL_NUM_THREADS=1
@@ -48,14 +49,17 @@ export SLURM_CPUS_PER_TASK=${SLURM_CPUS_PER_TASK}
 echo "================================================================"
 echo "Job ID: $SLURM_JOB_ID"
 echo "Allocated Node: $SLURMD_NODENAME"
+echo "CPUs allocated: $SLURM_CPUS_PER_TASK"
 echo "Target Model: ${MODEL_FILE}"
-echo "Mode: N_SIMS=${N_SIMS}, EPOCHS=${EPOCHS}, REC_K=${REC_K}"
 echo "================================================================"
 
 module purge
 module load rocm/7.0
 module load python-waterboa/2025.06
 source ~/rocm_env/bin/activate  
+
+echo "Python Environment Activated. Checking AMD ROCm GPU Status:"
+rocm-smi || echo "rocm-smi not available, moving on."
 
 # ==============================================================================
 # 3. SCRATCH SPACE I/O HANDLING
@@ -64,18 +68,22 @@ SCRATCH_DIRECTORY=/ptmp/${USER}/${SLURM_JOB_ID}
 mkdir -p "${SCRATCH_DIRECTORY}"
 echo "Staging files to scratch directory: ${SCRATCH_DIRECTORY}"
 
+# Copy core python scripts
 cp "${SLURM_SUBMIT_DIR}/${MODEL_FILE}.py"        "${SCRATCH_DIRECTORY}/"
 cp -r "${SLURM_SUBMIT_DIR}/core/"                "${SCRATCH_DIRECTORY}/"
-cp -r "${SLURM_SUBMIT_DIR}/data/"                "${SCRATCH_DIRECTORY}/"
+
+# Safely copy ONLY the required CSV file instead of the whole data folder
+mkdir -p "${SCRATCH_DIRECTORY}/data"
+cp "${SLURM_SUBMIT_DIR}/data/params_posteriors_6p_v1.csv" "${SCRATCH_DIRECTORY}/data/"
 
 cd "${SCRATCH_DIRECTORY}"
 
 # ==============================================================================
-# 4. EXECUTE THE END-TO-END PIPELINE (STAGE: ALL)
+# 4. EXECUTE THE END-TO-END PIPELINE
 # ==============================================================================
 JOB_START_TIME=$(date +%s)
 echo -e "\n================================================================"
-echo ">>> RUNNING STAGE: ALL (Simulate -> Train -> Recover) at $(date)"
+echo ">>> STEP 1: Running E2E HDBM Fine-Tuning Pipeline at $(date)"
 echo "================================================================"
 
 srun python3 -u ${MODEL_FILE}.py \
@@ -85,7 +93,8 @@ srun python3 -u ${MODEL_FILE}.py \
     --epochs ${EPOCHS} \
     --batch_size ${BATCH_SIZE} \
     --K ${REC_K} \
-    --num_post ${REC_NUM_POST}
+    --num_post ${REC_NUM_POST} \
+    --sst_folder ${RAW_DATA_DIR}
 
 # ==============================================================================
 # 5. RETRIEVE RESULTS
@@ -103,9 +112,12 @@ if [ -d "outputs/" ]; then
     echo "Results successfully copied to: ${FINAL_OUT_DIR}"
 else
     echo "WARNING: Expected output directory 'outputs/' not found!"
+    echo "Please inspect scratch directory manually: ${SCRATCH_DIRECTORY}"
 fi
 
 total_duration=$((JOB_END_TIME - JOB_START_TIME))
+echo "================================================================"
 echo "Job Completed Successfully."
 echo "Total Runtime: $(($total_duration / 3600)) hrs $((($total_duration % 3600) / 60)) min $(($total_duration % 60)) sec."
+echo "================================================================"
 exit 0
