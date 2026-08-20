@@ -33,7 +33,7 @@ BATCH_SIZE=128
 REC_K=100
 REC_NUM_POST=2000
 
-MODEL_FILE="hdbm_2p_v1"
+MODEL_FILE="tesbi_hdbm_2p_v1"
 
 RAW_DATA_DIR="/u/wenwang/data/sst_valid_base"
 # ==============================================================================

@@ -12,7 +12,6 @@ class HDBM:
     HDBM integrating Beta-Bayesian global updating with a non-linearly 
     distorted objective Weibull hazard in Log-odds space.
     """
-    # def __init__(self, alpha_go=0.85, alpha_stop=0.85, a0=5.0, b0=1.0, omega=5.0, gamma=2.0):
     def __init__(self, alpha_go=0.85, alpha_stop=0.85, a0=0.83, b0=0.17, omega=5.0, gamma=2.0):
     
         self.alpha_go = alpha_go
@@ -113,6 +112,18 @@ with col2:
     st.markdown("**3. Fusion in Log-odds Space**")
     st.latex(r"\text{logit}(p_t) = \text{logit}(E[r]_t) + \omega \cdot h_{subj}(n)")
     st.latex(r"p(\text{stop})_t = \frac{1}{1 + \exp(-\text{logit}(p_t))}")
+
+st.markdown("**4. State Updates (Beta-Bayesian)**")
+st.markdown(r"Initial Beta Prior: a_0 = {0.83}, b_0 = {0.17}")
+col3, col4 = st.columns(2)
+with col3:
+    st.markdown("*Go Trial (trial = 0):*")
+    st.latex(r"a_{t+1} = (1 - \alpha_{go}) a_0 + \alpha_{go} (a_t + 1)")
+    st.latex(r"b_{t+1} = (1 - \alpha_{go}) b_0 + \alpha_{go} b_t")
+with col4:
+    st.markdown("*Stop Trial (trial = 1):*")
+    st.latex(r"a_{t+1} = (1 - \alpha_{stop}) a_0 + \alpha_{stop} a_t")
+    st.latex(r"b_{t+1} = (1 - \alpha_{stop}) b_0 + \alpha_{stop} (b_t + 1)")
 st.write("---")
 
 # Simulation
@@ -147,6 +158,3 @@ fig.update_layout(
 )
 fig.update_xaxes(tickmode='linear', tick0=1, dtick=1)
 st.plotly_chart(fig, use_container_width=True)
-
-
-# streamlit run sequential_app.py
