@@ -26,14 +26,14 @@ set -eo pipefail
 # # ==============================================================================
 # # 1. PIPELINE CONFIGURATION
 # # ==============================================================================
-N_SIMS=100000
-GRID_POINTS=51
+N_SIMS=50000
+GRID_POINTS=31
 EPOCHS=1000               
 BATCH_SIZE=128
 REC_K=100
 REC_NUM_POST=2000
 
-MODEL_FILE="tesbi_hdbm_2p_v1"
+MODEL_FILE="tesbi_hdbm_2p_v2"
 
 RAW_DATA_DIR="/u/wenwang/data/sst_valid_base"
 # ==============================================================================
@@ -71,10 +71,11 @@ echo "Staging files to scratch directory: ${SCRATCH_DIRECTORY}"
 # Copy core python scripts
 cp "${SLURM_SUBMIT_DIR}/${MODEL_FILE}.py"        "${SCRATCH_DIRECTORY}/"
 cp -r "${SLURM_SUBMIT_DIR}/core/"                "${SCRATCH_DIRECTORY}/"
+cp -r "${SLURM_SUBMIT_DIR}/utils/"               "${SCRATCH_DIRECTORY}/"
 
 # Safely copy ONLY the required CSV file instead of the whole data folder
 mkdir -p "${SCRATCH_DIRECTORY}/data"
-cp "${SLURM_SUBMIT_DIR}/data/params_posteriors_6p_v1.csv" "${SCRATCH_DIRECTORY}/data/"
+# cp "${SLURM_SUBMIT_DIR}/data/params_posteriors_6p_v1.csv" "${SCRATCH_DIRECTORY}/data/"
 
 cd "${SCRATCH_DIRECTORY}"
 
