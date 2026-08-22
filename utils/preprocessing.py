@@ -77,18 +77,22 @@ def preprocessing(file_path: Union[str, Path]) -> pd.DataFrame:
     
     # Standardize column names for raw time (milliseconds)
     df = df.rename(columns={'sst_ssd_dur': 'ssd_real'})
-    df['rt_real'] = df['sst_primaryrt']
+    # df['rt_real'] = df['sst_primaryrt']
+    
+    # 使用去趋势化后的 RT
+    df['rt_real'] = df['sst_primaryrt_detrended']
+    
 
     # Discretize time into steps for the POMDP simulator
     df['ssd'] = df['ssd_real'] // TIME_STEP_MS
-    df['rt'] = df['rt_real'] // TIME_STEP_MS
+    df['rt'] = np.maximum(df['rt_real'], 0) // TIME_STEP_MS
 
     # Isolate real Reaction Times specifically for Go Success trials
     df["rt_gs_real"] = np.where(df["result"] == "GS", df["rt_real"], np.nan)
 
     # Create log-transformed RT variables (replacing 0s with NaN to avoid -inf)
-    df['lg_rt_real'] = np.log(df['rt_real'].replace(0, np.nan))
-    df['lg_rt_gs_real'] = np.log(df['rt_gs_real'].replace(0, np.nan))
+    df['lg_rt_real'] = np.log(df['rt_real'].where(df['rt_real'] > 0, np.nan))
+    df['lg_rt_gs_real'] = np.log(df["rt_gs_real"].where(df["rt_gs_real"] > 0, np.nan))
 
     # --- 3. Encode Task States ---
     

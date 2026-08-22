@@ -143,8 +143,8 @@ def plot_recovery_grid(df, output_path):
 # ==========================================
 if __name__ == "__main__":
     # Directly point to the data directory files
-    csv_path = Path("data/params_recovery_hdbm_2p_v1.csv")
-    output_plot = Path("outputs/fig_params_recovery_hdbm_2p_v1.png")
+    csv_path = Path("data/params_recovery_hdbm_2p_v3.csv")
+    output_plot = Path("outputs/fig_params_recovery_hdbm_2p_v3.png")
 
     print(f"Loading recovery data from: {csv_path}")
     if not csv_path.exists():

@@ -26,16 +26,18 @@ set -eo pipefail
 # # ==============================================================================
 # # 1. PIPELINE CONFIGURATION
 # # ==============================================================================
-N_SIMS=50000
-GRID_POINTS=31
+N_SIMS=20000
+GRID_POINTS=21
 EPOCHS=1000               
 BATCH_SIZE=128
 REC_K=100
 REC_NUM_POST=2000
 
-MODEL_FILE="tesbi_hdbm_2p_v2"
+MODEL_FILE="tesbi_hdbm_2p_v4"
 
-RAW_DATA_DIR="/u/wenwang/data/sst_valid_base"
+# RAW_DATA_DIR="/u/wenwang/data/sst_valid_base"
+RAW_DATA_DIR="/u/wenwang/data/sst_valid_base_detrend"
+
 # ==============================================================================
 # 2. ENVIRONMENT SETUP
 # ==============================================================================

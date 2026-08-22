@@ -15,30 +15,35 @@ LIST_FILE = BASE_DIR / 'data' / 'clinical_behavior.csv'
 DATA_ROOT = Path('/Users/w/Desktop/data/sst_valid_base/')
 
 OUTPUT_CSV_STATS = BASE_DIR / 'data' / 'rt_trend_stats.csv'
+OUTPUT_CSV_PARAMS = BASE_DIR / 'data' / 'subject_fit_params.csv'
 OUTPUT_PLOT = BASE_DIR / 'outputs' / 'rt_block_detrend.png'
 
 # Output DIRECTORY for detailed individual subject data
 OUTPUT_DIR_DETAILED = Path('/Users/w/Desktop/data/sst_valid_base_detrend')
 
-USE_COLS = ['sst_expcon', 'sst_primaryrt', 'sst_choiceacc', 'sst_inhibitacc', 'sst_ssd_dur']
+USE_COLS = ['sst_expcon', 'sst_primaryrt', 'sst_choiceacc', 'sst_inhibitacc', 'sst_ssd_dur', 'sst_go_resp', 'sst_stim']
 # ===============================================
 
 def exp_func(x, a, b, c):
     """Exponential function for marginally decreasing trend."""
     return a + b * np.exp(-c * x)
 
-def detrend_individual_block(y_series):
+def fit_and_detrend_block(y_series):
     """
-    Fits an exponential trend to a single subject's block data (handling NaNs).
-    Falls back to a linear fit if the exponential fit fails to converge.
+    Fits an exponential trend to a single block's data.
+    Returns the detrended array and a dictionary of the fitted parameters.
     """
     y_vals = y_series.values
     valid_idx = ~np.isnan(y_vals)
     y_valid = y_vals[valid_idx]
     x_valid = np.arange(len(y_vals))[valid_idx]
     
+    result_array = np.full_like(y_vals, np.nan, dtype=float)
+    params = {'fit_type': 'none', 'a': np.nan, 'b': np.nan, 'c': np.nan}
+    
     if len(y_valid) < 10:
-        return y_series
+        result_array[valid_idx] = y_valid
+        return result_array, params
         
     x_fit = x_valid - x_valid[0]
     
@@ -52,42 +57,61 @@ def detrend_individual_block(y_series):
             popt, _ = curve_fit(exp_func, x_fit, y_valid, p0=[a_guess, b_guess, c_guess], maxfev=2000)
             
         trend_line = exp_func(x_fit, *popt)
+        params.update({'fit_type': 'exponential', 'a': popt[0], 'b': popt[1], 'c': popt[2]})
+        
     except Exception:
-        try:
-            popt = np.polyfit(x_fit, y_valid, 1)
-            trend_line = np.poly1d(popt)(x_fit)
-        except Exception:
-            return y_series
+        # If exponential fit fails, fallback to raw valid data
+        result_array[valid_idx] = y_valid
+        return result_array, params
             
     detrended_valid = y_valid - trend_line + np.mean(y_valid)
+    result_array[valid_idx] = detrended_valid
     
-    result = np.full_like(y_vals, np.nan, dtype=float)
-    result[valid_idx] = detrended_valid
-    return pd.Series(result, index=y_series.index)
+    return result_array, params
 
-def extract_and_process_subject(file_path: Path) -> pd.DataFrame | None:
+def extract_and_process_subject(file_path: Path):
+    """
+    Processes a single subject, detrends their blocks, and extracts fit parameters.
+    Returns a tuple: (processed_df, list_of_params_dicts)
+    """
     try:
         df = pd.read_csv(file_path, usecols=USE_COLS)
         if len(df) != 360:
-            return None
+            return None, None
             
         df['sst_primaryrt'] = pd.to_numeric(df['sst_primaryrt'], errors='coerce')
         
-        # Extract clean subject ID (e.g., INVZZZ2ALR6) using regex
         match = re.search(r'INV[A-Z0-9]+', file_path.name)
-        df['subject_id'] = match.group(0) if match else file_path.stem
+        subject_id = match.group(0) if match else file_path.stem
+        df['subject_id'] = subject_id
         
         df['trial'] = pd.Series(np.arange(1, 361), dtype='Int64')
         df['block'] = pd.Series(np.where(df['trial'] <= 180, 1, 2), dtype='Int64')
         
-        df['sst_primaryrt_detrended'] = df.groupby('block')['sst_primaryrt'].transform(detrend_individual_block)
+        detrended_col = np.full(len(df), np.nan, dtype=float)
+        subject_params = []
         
-        return df
+        for block_num in [1, 2]:
+            block_mask = df['block'] == block_num
+            y_series = df.loc[block_mask, 'sst_primaryrt']
+            
+            detrended_vals, params = fit_and_detrend_block(y_series)
+            detrended_col[block_mask] = detrended_vals
+            
+            # Tag parameters with metadata
+            params['subject_id'] = subject_id
+            params['block'] = block_num
+            subject_params.append(params)
+            
+        df['sst_primaryrt_detrended'] = detrended_col
+        
+        return df, subject_params
+        
     except (FileNotFoundError, KeyError, pd.errors.EmptyDataError):
-        return None
+        return None, None
     except Exception as e:
         print(f"Error processing {file_path.name}: {e}")
-        return None
+        return None, None
 
 def fit_and_detrend_exp_aggregate(x, y):
     """Fits the Exponential model for the aggregate plotting."""
@@ -121,6 +145,7 @@ def main():
     OUTPUT_DIR_DETAILED.mkdir(parents=True, exist_ok=True)
     
     all_rts = []
+    all_fit_params = []
     total_files = len(file_list)
     valid_files_processed = 0
     print(f"Processing {total_files} files and saving individual CSVs to {OUTPUT_DIR_DETAILED} ...")
@@ -132,14 +157,15 @@ def main():
             if not full_path.exists(): 
                 continue
         
-        subject_df = extract_and_process_subject(full_path)
+        subject_df, subject_params = extract_and_process_subject(full_path)
+        
         if subject_df is not None:
-            # Use the clean subject_id for the output filename
             subject_id = subject_df['subject_id'].iloc[0]
             out_csv_path = OUTPUT_DIR_DETAILED / f"{subject_id}.csv"
             subject_df.to_csv(out_csv_path, index=False)
             
             all_rts.append(subject_df['sst_primaryrt'].values)
+            all_fit_params.extend(subject_params)
             valid_files_processed += 1
             
         if (i + 1) % 500 == 0: 
@@ -150,6 +176,16 @@ def main():
         return
 
     print(f">>> Successfully saved {valid_files_processed} individual subject CSVs.")
+    
+    # Save the parameters dataframe
+    if all_fit_params:
+        OUTPUT_CSV_PARAMS.parent.mkdir(parents=True, exist_ok=True)
+        df_params_out = pd.DataFrame(all_fit_params)
+        # Rearrange columns for clarity
+        cols_order = ['subject_id', 'block', 'fit_type', 'a', 'b', 'c']
+        df_params_out = df_params_out[[c for c in cols_order if c in df_params_out.columns]]
+        df_params_out.to_csv(OUTPUT_CSV_PARAMS, index=False)
+        print(f">>> Saved fit parameters for all subjects to: {OUTPUT_CSV_PARAMS}")
 
     print(">>> Calculating aggregate statistics for visualization...")
     rt_matrix = np.array(all_rts)
