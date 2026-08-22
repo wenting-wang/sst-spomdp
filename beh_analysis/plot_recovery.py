@@ -11,7 +11,8 @@ import traceback
 # 1. HARDCODED CONFIGURATION (For Local Run)
 # ==========================================
 PARAM_ORDER = ["q_d", "q_s", "tau", "alpha", "omega", "gamma", "cost_stop_error", "cost_go_error", "cost_time"]
-LOG_PARAMS = ["cost_stop_error", "cost_go_error", "cost_time"]
+# LOG_PARAMS = ["cost_stop_error", "cost_go_error", "cost_time"]
+LOG_PARAMS = []
 
 PARAM_RANGES = {
     "q_d": (0.5, 1.0),
@@ -22,7 +23,7 @@ PARAM_RANGES = {
     "cost_time": (0.01, 0.5),
     "alpha": (0.01, 0.99),
     # "omega": (0.0, 12.0),
-    "gamma": (0.5, 4.0),
+    "gamma": (0.1, 5.0),
 }
 
 PARAM_DISPLAY_NAMES = {
@@ -143,8 +144,8 @@ def plot_recovery_grid(df, output_path):
 # ==========================================
 if __name__ == "__main__":
     # Directly point to the data directory files
-    csv_path = Path("data/params_recovery_hdbm_2p_v3.csv")
-    output_plot = Path("outputs/fig_params_recovery_hdbm_2p_v3.png")
+    csv_path = Path("data/params_recovery_hdbm_2p_v4.csv")
+    output_plot = Path("outputs/fig_params_recovery_hdbm_2p_v4.png")
 
     print(f"Loading recovery data from: {csv_path}")
     if not csv_path.exists():
