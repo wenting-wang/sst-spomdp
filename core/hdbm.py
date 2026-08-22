@@ -1,24 +1,20 @@
 import numpy as np
 
-# ==========================================
-# 1. HDBM Model (Distorted Hazard + Log-odds)
-# ==========================================
-
 class HDBM:
-    """
-    HDBM integrating Beta-Bayesian global updating with a non-linearly 
-    distorted objective Weibull hazard in Log-odds space.
-    """
-    # def __init__(self, alpha_go=0.85, alpha_stop=0.85, a0=5.0, b0=1.0, omega=5.0, gamma=2.0):
-    def __init__(self, alpha_go=0.85, alpha_stop=0.85, a0=0.833, b0=0.167, omega=5.0, gamma=2.0):
-        self.alpha_go = alpha_go
-        self.alpha_stop = alpha_stop
+    # 1. 初始化加入 w_err
+    def __init__(self, alpha=0.85, w_err=2.0, a0=0.833, b0=0.167, omega=5.0, gamma=2.0):
+        self.alpha = alpha
+        self.w_err = w_err  # SE 带来的额外惩罚权重
         self.a0 = a0
         self.b0 = b0
         self.omega = omega
         self.gamma = gamma
 
-        # Fitted Discrete Weibull Hazard values (20 trials max)
+        # 内部状态初始化
+        self.a = self.a0
+        self.b = self.b0
+        self.run_length = 0
+        
         self.hazard_values = np.array([
             0.07252758, 0.14257722, 0.18957347, 0.22732497, 0.25946473, 
             0.28769288, 0.31298041, 0.33594786, 0.35702204, 0.37651227, 
@@ -26,47 +22,53 @@ class HDBM:
             0.47031717, 0.48314776, 0.49537495, 0.50704962, 0.51821611
         ])
 
-    def _get_hazard(self, run_length):
-        idx = min(run_length, len(self.hazard_values) - 1)
+    def _get_hazard(self):
+        idx = min(self.run_length, len(self.hazard_values) - 1)
         return self.hazard_values[idx]
 
-    def simu_task(self, sequence, return_details=False):
-        a, b = self.a0, self.b0
-        run_length = 0
+    # 2. 核心：改为单步更新，接收 prev_outcome
+    def step(self, trial_type, prev_outcome):
+        """
+        trial_type: 0 for Go, 1 for Stop (当前 trial 的类型，用来决定 run_length)
+        prev_outcome: 'GS', 'GE', 'GM', 'SS', 'SE' (上一个 trial 的结果，用来决定贝叶斯更新)
+        """
+        # ==========================================
+        # 阶段 A：根据上一次的结果，更新当前的先验 (Belief Update)
+        # ==========================================
+        if prev_outcome in ['GS']:
+            self.a = (1.0 - self.alpha) * self.a0 + self.alpha * (self.a + 1.0)
+            self.b = (1.0 - self.alpha) * self.b0 + self.alpha * self.b
+        elif prev_outcome in ['GE', 'GM']:
+            # Go 失败，可能需要更多的试探，这里暂时给标准权重，或者也可以乘以 w_err
+            self.a = (1.0 - self.alpha) * self.a0 + self.alpha * (self.a + 1.0) 
+            self.b = (1.0 - self.alpha) * self.b0 + self.alpha * self.b
+        elif prev_outcome == 'SS':
+            self.a = (1.0 - self.alpha) * self.a0 + self.alpha * self.a
+            self.b = (1.0 - self.alpha) * self.b0 + self.alpha * (self.b + 1.0)
+        elif prev_outcome == 'SE':
+            # Stop 失败！赋予更高的证据权重 w_err，导致 p(stop) 飙升
+            self.a = (1.0 - self.alpha) * self.a0 + self.alpha * self.a
+            self.b = (1.0 - self.alpha) * self.b0 + self.alpha * (self.b + self.w_err)
         
-        r_traj, Er_traj, h_subj_traj = [], [], []
+        # ==========================================
+        # 阶段 B：融合当前的主观风险，输出 p(stop)
+        # ==========================================
+        Er = self.b / (self.a + self.b)
+        Er_clip = np.clip(Er, 1e-6, 1.0 - 1e-6)
+        prior_logit = np.log(Er_clip / (1.0 - Er_clip))
+        
+        h_obj = self._get_hazard()
+        h_subj = h_obj ** self.gamma
+        
+        posterior_logit = prior_logit + self.omega * h_subj
+        r_final = 1.0 / (1.0 + np.exp(-posterior_logit))
 
-        for n, trial in enumerate(sequence):
-            # 1. Global Baseline Calculation
-            Er = b / (a + b)
-            Er_clip = np.clip(Er, 1e-6, 1.0 - 1e-6)
-            prior_logit = np.log(Er_clip / (1.0 - Er_clip))
-            
-            # 2. Local Hazard Subjective Distortion
-            h_obj = self._get_hazard(run_length)
-            # Apply subjective probability weighting
-            h_subj = h_obj ** self.gamma
-            
-            # 3. Log-odds Fusion (Treating h_subj as evidence accumulation)
-            posterior_logit = prior_logit + self.omega * h_subj
-            
-            # 4. Map back to probability space
-            r_final = 1.0 / (1.0 + np.exp(-posterior_logit))
-            
-            r_traj.append(r_final)
-            Er_traj.append(Er)
-            h_subj_traj.append(h_subj)
+        # ==========================================
+        # 阶段 C：更新 run_length 准备给下一次用
+        # ==========================================
+        if trial_type == 0:  
+            self.run_length += 1
+        else:           
+            self.run_length = 0  
 
-            # 5. State Updates
-            if trial == 0:  
-                a = (1.0 - self.alpha_go) * self.a0 + self.alpha_go * (a + 1.0)
-                b = (1.0 - self.alpha_go) * self.b0 + self.alpha_go * b
-                run_length += 1
-            else:           
-                a = (1.0 - self.alpha_stop) * self.a0 + self.alpha_stop * a
-                b = (1.0 - self.alpha_stop) * self.b0 + self.alpha_stop * (b + 1.0)
-                run_length = 0  
-
-        if return_details:
-            return np.array(r_traj), np.array(Er_traj), np.array(h_subj_traj)
-        return np.array(r_traj)
+        return r_final
