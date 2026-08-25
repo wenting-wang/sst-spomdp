@@ -10,8 +10,10 @@ import traceback
 # ==========================================
 # 1. HARDCODED CONFIGURATION (For Local Run)
 # ==========================================
-PARAM_ORDER = ["q_d", "q_s", "tau", "alpha", "omega", "gamma", "cost_stop_error", "cost_go_error", "cost_time"]
+# PARAM_ORDER = ["q_d", "q_s", "tau", "alpha", "gamma", "w_err", "cost_stop_error", "cost_go_error", "cost_time"]
 # LOG_PARAMS = ["cost_stop_error", "cost_go_error", "cost_time"]
+
+PARAM_ORDER = ["q_d", "q_s", "tau", "alpha", "gamma", "w_err", "cost_stop_error", "cost_go_error"]
 LOG_PARAMS = []
 
 PARAM_RANGES = {
@@ -20,10 +22,11 @@ PARAM_RANGES = {
     "tau": (4.0, 16.0),
     "cost_stop_error": (1.0, 50.0),
     "cost_go_error": (1.0, 50.0),
-    "cost_time": (0.01, 0.5),
+    # "cost_time": (0.01, 0.5),
     "alpha": (0.01, 0.99),
     # "omega": (0.0, 12.0),
     "gamma": (0.1, 5.0),
+    "w_err": (1.0, 10.0)
 }
 
 PARAM_DISPLAY_NAMES = {
@@ -32,10 +35,11 @@ PARAM_DISPLAY_NAMES = {
     'tau': r"$\tau$", 
     'cost_stop_error': r"$c_{\mathrm{se}}$",
     'cost_go_error': r"$c_{\mathrm{ge}}$", 
-    'cost_time': r"$c_{\mathrm{time}}$", 
+    # 'cost_time': r"$c_{\mathrm{time}}$", 
     'alpha': r"$\alpha$",
     # 'omega': r"$\omega$",
-    'gamma': r"$\gamma$"
+    'gamma': r"$\gamma$",
+    'w_err': r"$w_{\mathrm{err}}$"
 }
 
 STYLE = {
@@ -144,8 +148,8 @@ def plot_recovery_grid(df, output_path):
 # ==========================================
 if __name__ == "__main__":
     # Directly point to the data directory files
-    csv_path = Path("data/params_recovery_hdbm_2p_v4.csv")
-    output_plot = Path("outputs/fig_params_recovery_hdbm_2p_v4.png")
+    csv_path = Path("data/params_recovery_hdbm_8p_v1.csv")
+    output_plot = Path("outputs/fig_params_recovery_hdbm_8p_v1.png")
 
     print(f"Loading recovery data from: {csv_path}")
     if not csv_path.exists():

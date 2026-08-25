@@ -9,7 +9,7 @@ import random
 # --- CONFIGURATION ---
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_FILE = BASE_DIR / 'data' / 'subject_go_runs_detailed.csv'
-OUTPUT_IMG = BASE_DIR / 'outputs' / 'proactive_control_vertex_curve.png'
+OUTPUT_IMG = BASE_DIR / 'outputs' / 'proactive_control.png'
 
 MAX_POS = 20
 
