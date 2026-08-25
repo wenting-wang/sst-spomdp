@@ -158,3 +158,5 @@ fig.update_layout(
 )
 fig.update_xaxes(tickmode='linear', tick0=1, dtick=1)
 st.plotly_chart(fig, use_container_width=True)
+
+# streamlit run sequential_app.py
