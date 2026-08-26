@@ -48,7 +48,7 @@ class HDBM:
         elif prev_outcome == 'SE':
             # Stop 失败！赋予更高的证据权重 w_err，导致 p(stop) 飙升
             self.a = (1.0 - self.alpha) * self.a0 + self.alpha * self.a
-            self.b = (1.0 - self.alpha) * self.b0 + self.alpha * (self.b + self.w_err)
+            self.b = (1.0 - self.alpha) * self.b0 + self.alpha * np.maximum(0.0, self.b + self.w_err)
         
         # ==========================================
         # 阶段 B：融合当前的主观风险，输出 p(stop)
