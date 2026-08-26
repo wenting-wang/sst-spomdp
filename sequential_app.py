@@ -3,7 +3,7 @@ import numpy as np
 import plotly.graph_objects as go
 
 # ==========================================
-# 0. Global Parameter Ranges (w_err extended to negative)
+# 0. Global Parameter Ranges
 # ==========================================
 PARAM_RANGES = {
     "alpha": (0.01, 0.99),
@@ -18,7 +18,7 @@ class HDBM:
     """
     HDBM integrating Beta-Bayesian global updating with a non-linearly 
     distorted objective Weibull hazard in Log-odds space.
-    Incorporates w_err (can be negative) for differential impact of Stop Success (SS) vs Stop Error (SE).
+    Incorporates w_err for differential impact of Stop Success (SS) vs Stop Error (SE).
     """
     def __init__(self, alpha=0.85, w_err=2.0, a0=0.833, b0=0.167, omega=5.0, gamma=2.0):
         self.alpha = alpha
@@ -62,10 +62,8 @@ class HDBM:
                 self.a = (1.0 - self.alpha) * self.a0 + self.alpha * self.a
                 self.b = (1.0 - self.alpha) * self.b0 + self.alpha * (self.b + 1.0)
             elif prev_outcome == 'SE':
-                # w_err can be negative: reduces b update or even subtracts from it, 
-                # shifting prior toward Go (making them faster / risk-seeking)
                 self.a = (1.0 - self.alpha) * self.a0 + self.alpha * self.a
-                self.b = (1.0 - self.alpha) * self.b0 + self.alpha * np.maximum(0.0, self.b + self.w_err)
+                self.b = (1.0 - self.alpha) * self.b0 + self.alpha * np.maximum(0.0, self.b + self.w_err)            
             
             # Probability Fusion
             Er = self.b / (self.a + self.b)
@@ -96,8 +94,8 @@ class HDBM:
 # ==========================================
 st.set_page_config(layout="wide", page_title="HDBM Sequential App")
 
-st.title("Bayesian Log-Odds HDBM with Subjective Distortion")
-st.markdown("Dynamic hazard application with bidirectional error weighting (supporting negative `w_err` for post-error speed-up).")
+st.title("Sequential Leearning under Risk and Uncertainty")
+st.markdown("Bayesian + Hazard + Learn-from-error")
 
 # Sidebar - HDBM Controls
 st.sidebar.header("HDBM Configuration")
@@ -111,8 +109,8 @@ st.sidebar.markdown("---")
 st.sidebar.markdown("**Learning & Error Control:**")
 alpha = st.sidebar.slider("alpha (Retention rate)", 
                           PARAM_RANGES["alpha"][0], PARAM_RANGES["alpha"][1], 0.85, 0.01)
-w_err = st.sidebar.slider("w_err (Stop Error Penalty Weight, can be negative)", 
-                          PARAM_RANGES["w_err"][0], PARAM_RANGES["w_err"][1], -2.0, 0.1)
+w_err = st.sidebar.slider("w_err (Stop Error Penalty Weight)", 
+                          PARAM_RANGES["w_err"][0], PARAM_RANGES["w_err"][1], 2.0, 0.1)
 
 # Formulas 
 st.write("---")
