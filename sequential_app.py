@@ -94,7 +94,7 @@ class HDBM:
 # ==========================================
 st.set_page_config(layout="wide", page_title="HDBM Sequential App")
 
-st.title("Sequential Leearning under Risk and Uncertainty")
+st.title("Sequential Learning under Risk and Uncertainty")
 st.markdown("Bayesian + Hazard + Learn-from-error")
 
 # Sidebar - HDBM Controls
@@ -114,22 +114,26 @@ w_err = st.sidebar.slider("w_err (Stop Error Penalty Weight)",
 
 # Formulas 
 st.write("---")
-col1, col2 = st.columns(2)
+col1, col2, col3 = st.columns(3)
 with col1:
-    st.markdown("**1. Global Prior (Logit)**")
-    st.latex(r"\text{logit}(E[r]_t) = \ln\left(\frac{E[r]_t}{1 - E[r]_t}\right)")
-    st.markdown("**2. Subjective Hazard Distortion**")
-    st.latex(r"h_{subj}(n) = \left(h_{obj}(n)\right)^\gamma")
+    st.markdown("**1. Beta Parameters Update ($a, b$)**")
+    st.latex(r"\text{If Go (GS/GE/GM): } a_t = (1-\alpha)a_0 + \alpha(a_{t-1} + 1), \ b_t = (1-\alpha)b_0 + \alpha b_{t-1}")
+    st.latex(r"\text{If Stop Success (SS): } a_t = (1-\alpha)a_0 + \alpha a_{t-1}, \ b_t = (1-\alpha)b_0 + \alpha(b_{t-1} + 1)")
+    st.latex(r"\text{If Stop Error (SE): } a_t = (1-\alpha)a_0 + \alpha a_{t-1}, \ b_t = (1-\alpha)b_0 + \alpha\max(0, b_{t-1} + w_{\text{err}})")
 with col2:
-    st.markdown("**3. Fusion in Log-odds Space**")
+    st.markdown("**2. Prior Expectation ($Er$) & Logit**")
+    st.latex(r"E[r]_t = \frac{b_t}{a_t + b_t}")
+    st.latex(r"\text{logit}(E[r]_t) = \ln\left(\frac{E[r]_t}{1 - E[r]_t}\right)")
+with col3:
+    st.markdown("**3. Hazard & Posterior Fusion**")
+    st.latex(r"h_{subj}(n) = (h_{obj}(n))^\gamma")
     st.latex(r"\text{logit}(p_t) = \text{logit}(E[r]_t) + \omega \cdot h_{subj}(n)")
-    st.latex(r"p(\text{stop})_t = \frac{1}{1 + \exp(-\text{logit}(p_t))}")
 
 st.write("---")
 
 # Simulation Sequence
 sequence_trials = [0] * 20 + [1] + [0] * 4 + [1] + [0]
-sequence_outcomes = ['GS'] * 20 + ['SS'] + ['GS'] * 4 + ['SE'] + ['GS'] 
+sequence_outcomes = ['GS'] * 20 + ['SS'] * 1 + ['GS'] * 4 + ['SE'] + ['GS'] 
 trials_x = np.arange(1, len(sequence_trials) + 1)
 
 model = HDBM(alpha=alpha, w_err=w_err, omega=omega, gamma=gamma)

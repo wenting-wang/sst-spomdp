@@ -323,28 +323,21 @@ def precompute_pomdp_grid(base_params, r_grid_points=21):
 
 
 def simu_task_hdbm(r_values, model_grid, sequence, hdbm_model, verbose=False):
-    """
-    Simulates a task by interleaving HDBM and POMDP.
-    """
     outcomes = []
     r_traj = []
     ssd_step = 2
     first_ssd = True
     last_stop_result = None
     
-    # 初始假设上一个是 Go Success，让模型平稳启动
     prev_outcome = "GS" 
     
     for t_idx, trial_type in enumerate(sequence):
-        # 1. HDBM 根据上一个结果算出当前的 p(stop)
         current_r = hdbm_model.step(trial_type, prev_outcome)
         r_traj.append(current_r)
         
-        # 2. 找到最接近的 POMDP 模型
         closest_idx = np.argmin(np.abs(r_values - current_r))
         active_model = model_grid[closest_idx]
         
-        # 3. 确定真实的 trial 状态和 SSD
         true_go_state = np.random.choice(['left', 'right'])
         true_stop_state = 'stop' if trial_type == 1 else 'nonstop'
         
@@ -360,16 +353,33 @@ def simu_task_hdbm(r_values, model_grid, sequence, hdbm_model, verbose=False):
         else:
             ssd = None
             
-        # 4. POMDP 模拟当前 trial
         trial_outcome = simu_trial(active_model, true_go_state, true_stop_state, ssd, verbose=verbose)
+        
+        if hdbm_model.current_rt_shift != 0:
+            if verbose:
+                if trial_outcome['rt'] is not None:
+                    shifted_rt = trial_outcome['rt'] + hdbm_model.current_rt_shift
+                    if shifted_rt >= active_model.horizon - 1:
+                        trial_outcome['result'] = 'GM'
+                        trial_outcome['rt'] = None
+                    else:
+                        trial_outcome['rt'] = max(1, shifted_rt)
+            else:
+                res, rt, s = trial_outcome
+                if rt is not None:
+                    shifted_rt = rt + hdbm_model.current_rt_shift
+                    if shifted_rt >= active_model.horizon - 1:
+                        res, rt = 'GM', None
+                    else:
+                        rt = max(1, shifted_rt)
+                trial_outcome = (res, rt, s)
+        
         outcomes.append(trial_outcome)
         
-        # 5. 提取当前 trial 的 result，作为下一个 trial 的 prev_outcome
         current_result = trial_outcome['result'] if verbose else trial_outcome[0]
         prev_outcome = current_result
         
         if true_stop_state == 'stop':
             last_stop_result = current_result
             
-    # 将动态生成的 r_traj 一并返回给 TeSBI 脚本去监督学习
     return outcomes, np.array(r_traj, dtype=np.float32)
