@@ -13,7 +13,7 @@ import traceback
 # PARAM_ORDER = ["q_d", "q_s", "tau", "alpha", "gamma", "w_err", "cost_stop_error", "cost_go_error", "cost_time"]
 # LOG_PARAMS = ["cost_stop_error", "cost_go_error", "cost_time"]
 
-PARAM_ORDER = ["q_d", "q_s", "tau", "alpha", "gamma", "w_err", "cost_stop_error", "cost_go_error"]
+PARAM_ORDER = ["q_d", "q_s", "tau", "cost_stop_error", "cost_go_error", "alpha", "gamma", "rt_shift_ss",  "rt_shift_se"]
 
 # PARAM_ORDER = ["q_d", "q_s", "tau", "alpha", "gamma", "w_err", "cost_go_error"]
 LOG_PARAMS = []
@@ -28,7 +28,8 @@ PARAM_RANGES = {
     "alpha": (0.01, 0.99),
     # "omega": (0.0, 12.0),
     "gamma": (0.1, 5.0),
-    "w_err": (1.0, 10.0)
+    "rt_shift_ss": (-15.0, 15.0),
+    "rt_shift_se": (-15.0, 15.0),
 }
 
 PARAM_DISPLAY_NAMES = {
@@ -41,7 +42,8 @@ PARAM_DISPLAY_NAMES = {
     'alpha': r"$\alpha$",
     # 'omega': r"$\omega$",
     'gamma': r"$\gamma$",
-    'w_err': r"$w_{\mathrm{err}}$"
+    'rt_shift_ss': r"$\Delta_{\mathrm{ss}}$",
+    'rt_shift_se': r"$\Delta_{\mathrm{se}}$"
 }
 
 STYLE = {
@@ -150,8 +152,8 @@ def plot_recovery_grid(df, output_path):
 # ==========================================
 if __name__ == "__main__":
     # Directly point to the data directory files
-    csv_path = Path("data/params_recovery_hdbm_8p_v3.csv")
-    output_plot = Path("outputs/fig_params_recovery_hdbm_8p_v3.png")
+    csv_path = Path("data/params_recovery_hdbm_9p_v2.csv")
+    output_plot = Path("outputs/fig_params_recovery_hdbm_9p_v2.png")
 
     print(f"Loading recovery data from: {csv_path}")
     if not csv_path.exists():
