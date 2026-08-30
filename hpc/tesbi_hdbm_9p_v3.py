@@ -159,6 +159,7 @@ def build_per_trial_features(outcomes: list, use_index=True) -> np.ndarray:
     # shift(1) ensures we strictly use PAST data (no leakage)
     local_avg_rt = rt_series.shift(1).rolling(window=5, min_periods=1).mean().fillna(0.0).values.astype(np.float32)
 
+    # --- NEW FEATURE 3: is_pos_1 and is_pos_2 ---
     is_pos_1 = np.zeros(N, dtype=np.float32)
     is_pos_2 = np.zeros(N, dtype=np.float32)
     

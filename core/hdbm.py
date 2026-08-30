@@ -70,4 +70,4 @@ class HDBM:
         else:           
             self.run_length = 0  
 
-        return r_final
+        return r_final, Er, h_subj

@@ -28,8 +28,8 @@ PARAM_RANGES = {
     "alpha": (0.01, 0.99),
     # "omega": (0.0, 12.0),
     "gamma": (0.1, 5.0),
-    "rt_shift_ss": (-15.0, 15.0),
-    "rt_shift_se": (-15.0, 15.0),
+    "rt_shift_ss": (-8.0, 8.0),
+    "rt_shift_se": (-8.0, 8.0)
 }
 
 PARAM_DISPLAY_NAMES = {
@@ -152,8 +152,8 @@ def plot_recovery_grid(df, output_path):
 # ==========================================
 if __name__ == "__main__":
     # Directly point to the data directory files
-    csv_path = Path("data/params_recovery_hdbm_9p_v2.csv")
-    output_plot = Path("outputs/fig_params_recovery_hdbm_9p_v2.png")
+    csv_path = Path("data/params_recovery_hdbm_9p_v3.csv")
+    output_plot = Path("outputs/fig_params_recovery_hdbm_9p_v3.png")
 
     print(f"Loading recovery data from: {csv_path}")
     if not csv_path.exists():

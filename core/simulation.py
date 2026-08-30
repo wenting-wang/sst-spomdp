@@ -324,7 +324,7 @@ def precompute_pomdp_grid(base_params, r_grid_points=21):
 
 def simu_task_hdbm(r_values, model_grid, sequence, hdbm_model, verbose=False):
     outcomes = []
-    r_traj = []
+    r_traj, prior_traj, h_subj_traj = [], [], []
     ssd_step = 2
     first_ssd = True
     last_stop_result = None
@@ -332,8 +332,10 @@ def simu_task_hdbm(r_values, model_grid, sequence, hdbm_model, verbose=False):
     prev_outcome = "GS" 
     
     for t_idx, trial_type in enumerate(sequence):
-        current_r = hdbm_model.step(trial_type, prev_outcome)
+        current_r, current_Er, current_h_subj = hdbm_model.step(trial_type, prev_outcome)
         r_traj.append(current_r)
+        prior_traj.append(current_Er)
+        h_subj_traj.append(current_h_subj)
         
         closest_idx = np.argmin(np.abs(r_values - current_r))
         active_model = model_grid[closest_idx]
@@ -382,4 +384,4 @@ def simu_task_hdbm(r_values, model_grid, sequence, hdbm_model, verbose=False):
         if true_stop_state == 'stop':
             last_stop_result = current_result
             
-    return outcomes, np.array(r_traj, dtype=np.float32)
+    return outcomes, np.array(r_traj, dtype=np.float32), np.array(prior_traj, dtype=np.float32), np.array(h_subj_traj, dtype=np.float32)
