@@ -32,7 +32,7 @@ repo_root = current_dir.parent
 print(">>> RUNNING IN PROD MODE (Using local raw data) <<<")
 OUT_DIR = repo_root / 'outputs'
 CLIN_CSV = repo_root / 'data' / 'clinical_behavior.csv'
-PARAMS_CSV = repo_root / 'data' / 'params_posteriors_hdbm_8p_v1.csv'
+PARAMS_CSV = repo_root / 'data' / 'params_posteriors_hdbm_8p_v4.csv'
 
 OUT_DIR.mkdir(parents=True, exist_ok=True) 
 
@@ -76,19 +76,20 @@ plt.rcParams['font.sans-serif'] = ['Arial']
 plt.rcParams['pdf.fonttype'] = 42
 
 params = [
-    "q_d", "q_s", "tau", "cost_stop_error", 
-    "cost_go_error", "alpha", "gamma", "w_err"
+    "q_d", "q_s", "tau", 
+    "cost_go_error", "alpha", "gamma", "rt_shift_ss", "rt_shift_se"
 ]
 
 PARAM_DISPLAY_NAMES = {
     'q_d': r"$\chi$", 
     'q_s': r"$\delta$",
     'tau': r"$\tau$", 
-    'cost_stop_error': r"$c_{\mathrm{se}}$",
+    # 'cost_stop_error': r"$c_{\mathrm{se}}$",
     'cost_go_error': r"$c_{\mathrm{ge}}$", 
     'alpha': r"$\alpha$",
     'gamma': r"$\gamma$",
-    'w_err': r"$w_{\mathrm{err}}$"
+    'rt_shift_ss': r"$\Delta_{\mathrm{ss}}$",
+    'rt_shift_se': r"$\Delta_{\mathrm{se}}$"
 }
 
 titles = [PARAM_DISPLAY_NAMES[p] for p in params]

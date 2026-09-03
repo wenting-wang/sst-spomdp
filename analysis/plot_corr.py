@@ -14,11 +14,13 @@ PARAM_DISPLAY_NAMES = {
     # 'cost_time': r"$c_{\mathrm{time}}$", 
     'alpha': r"$\alpha$",
     'gamma': r"$\gamma$",
-    'w_err': r"$w_{\mathrm{err}}$"
+    # 'w_err': r"$w_{\mathrm{err}}$"
+    'rt_shift_ss': r"$\Delta_{\mathrm{ss}}$",
+    'rt_shift_se': r"$\Delta_{\mathrm{se}}$"
 }
 
 # 1. Load the datasets
-params_df = pd.read_csv(Path("data/params_posteriors_hdbm_8p_v1.csv"))
+params_df = pd.read_csv(Path("data/params_posteriors_hdbm_9p_v7.csv"))
 clinical_df = pd.read_csv(Path("data/clinical_behavior.csv"))
 
 # 2. Extract relevant parameters and pivot the table to get 'mean' as columns

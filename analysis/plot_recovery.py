@@ -15,28 +15,26 @@ import traceback
 
 PARAM_ORDER = ["q_d", "q_s", "tau", "cost_stop_error", "cost_go_error", "alpha", "gamma", "rt_shift_ss",  "rt_shift_se"]
 
-# PARAM_ORDER = ["q_d", "q_s", "tau", "alpha", "gamma", "w_err", "cost_go_error"]
+# PARAM_ORDER = ["q_d", "q_s", "tau", "cost_go_error", "alpha", "gamma", "rt_shift_ss",  "rt_shift_se"]
 LOG_PARAMS = []
 
 PARAM_RANGES = {
     "q_d": (0.5, 1.0),
     "q_s": (0.5, 1.0),
-    "tau": (4.0, 16.0),
+    "tau": (3.0, 15.0),
     "cost_stop_error": (1.0, 50.0),
     "cost_go_error": (1.0, 50.0),
-    # "cost_time": (0.01, 0.5),
-    "alpha": (0.01, 0.99),
-    # "omega": (0.0, 12.0),
-    "gamma": (0.1, 5.0),
-    "rt_shift_ss": (-8.0, 8.0),
-    "rt_shift_se": (-8.0, 8.0)
+    "alpha": (0.05, 0.95),
+    "gamma": (0.1, 3.0),
+    "rt_shift_ss": (-5.0, 5.0), 
+    "rt_shift_se": (-5.0, 5.0)  
 }
 
 PARAM_DISPLAY_NAMES = {
     'q_d': r"$\chi$", 
     'q_s': r"$\delta$",
     'tau': r"$\tau$", 
-    'cost_stop_error': r"$c_{\mathrm{se}}$",
+    # 'cost_stop_error': r"$c_{\mathrm{se}}$",
     'cost_go_error': r"$c_{\mathrm{ge}}$", 
     # 'cost_time': r"$c_{\mathrm{time}}$", 
     'alpha': r"$\alpha$",
@@ -152,8 +150,8 @@ def plot_recovery_grid(df, output_path):
 # ==========================================
 if __name__ == "__main__":
     # Directly point to the data directory files
-    csv_path = Path("data/params_recovery_hdbm_9p_v3.csv")
-    output_plot = Path("outputs/fig_params_recovery_hdbm_9p_v3.png")
+    csv_path = Path("data/params_recovery_hdbm_9p_v7.csv")
+    output_plot = Path("outputs/fig_params_recovery_hdbm_9p_v7.png")
 
     print(f"Loading recovery data from: {csv_path}")
     if not csv_path.exists():

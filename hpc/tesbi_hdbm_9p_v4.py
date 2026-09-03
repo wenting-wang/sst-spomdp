@@ -1,5 +1,5 @@
 """
-tesbi_hdbm_9p_v3.py
+tesbi_hdbm_9p_v4.py
 
 End-to-End TeSBI Pipeline for HDBM Fine-Tuning.
 Phase 1 Updates: 
@@ -53,7 +53,7 @@ except (ValueError, TypeError):
 # CONFIGURATION
 # ==============================================================================
 ART_DIR = Path("outputs/tesbi/")
-MODEL_TAG = "hdbm_9p_v3" # Updated Tag
+MODEL_TAG = "hdbm_9p_v4" # Updated Tag
 
 PARAM_RANGES = {
     "q_d": (0.5, 1.0),
