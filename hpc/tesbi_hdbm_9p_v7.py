@@ -77,7 +77,7 @@ FIXED_PARAMS = {
     "q_d_n": 0.0798,
     # "cost_stop_error": 19.0271,
     "cost_go_missing": 15.7821,
-    "omega": 6.0,
+    "rho": 6.0,
     "cost_time": 0.3
 }
 
@@ -240,7 +240,7 @@ def worker_simulate(worker_id: int, grid_points: int, return_dict: bool = False)
                 
         gt_scaled = scale_params(gt_array)
         
-        base_params = {k: FIXED_PARAMS[k] for k in FIXED_PARAMS if k != "omega"}
+        base_params = {k: FIXED_PARAMS[k] for k in FIXED_PARAMS if k != "rho"}
         for k in ["q_d", "q_s", "tau", "cost_go_error", "cost_stop_error"]:
             base_params[k] = sampled_params[k]
             
@@ -251,7 +251,7 @@ def worker_simulate(worker_id: int, grid_points: int, return_dict: bool = False)
             alpha=sampled_params["alpha"], 
             rt_shift_ss=sampled_params["rt_shift_ss"],
             rt_shift_se=sampled_params["rt_shift_se"],
-            omega=FIXED_PARAMS["omega"], 
+            rho=FIXED_PARAMS["rho"], 
             gamma=sampled_params["gamma"]
         )
 

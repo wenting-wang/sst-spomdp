@@ -34,7 +34,7 @@ PARAM_DISPLAY_NAMES = {
     'q_d': r"$\chi$", 
     'q_s': r"$\delta$",
     'tau': r"$\tau$", 
-    # 'cost_stop_error': r"$c_{\mathrm{se}}$",
+    'cost_stop_error': r"$c_{\mathrm{se}}$",
     'cost_go_error': r"$c_{\mathrm{ge}}$", 
     # 'cost_time': r"$c_{\mathrm{time}}$", 
     'alpha': r"$\alpha$",

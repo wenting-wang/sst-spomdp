@@ -32,7 +32,7 @@ repo_root = current_dir.parent
 print(">>> RUNNING IN PROD MODE (Using local raw data) <<<")
 OUT_DIR = repo_root / 'outputs'
 CLIN_CSV = repo_root / 'data' / 'clinical_behavior.csv'
-PARAMS_CSV = repo_root / 'data' / 'params_posteriors_hdbm_8p_v4.csv'
+PARAMS_CSV = repo_root / 'data' / 'params_posteriors_hdbm_9p_v7.csv'
 
 OUT_DIR.mkdir(parents=True, exist_ok=True) 
 
@@ -70,21 +70,22 @@ labels = [label_mapping[l] for l in raw_labels]
 df_merged['adhd_bin'] = df_merged['adhd_bin_raw'].map(label_mapping)
 
 # =============================================================================
-# 4. PLOS Print-Ready Settings (2x4 Layout)
+# 4. PLOS Print-Ready Settings (3x3 Layout)
 # =============================================================================
 plt.rcParams['font.sans-serif'] = ['Arial']
 plt.rcParams['pdf.fonttype'] = 42
 
 params = [
     "q_d", "q_s", "tau", 
-    "cost_go_error", "alpha", "gamma", "rt_shift_ss", "rt_shift_se"
+    "cost_go_error", 
+    "cost_stop_error", "alpha", "gamma", "rt_shift_ss", "rt_shift_se"
 ]
 
 PARAM_DISPLAY_NAMES = {
     'q_d': r"$\chi$", 
     'q_s': r"$\delta$",
     'tau': r"$\tau$", 
-    # 'cost_stop_error': r"$c_{\mathrm{se}}$",
+    'cost_stop_error': r"$c_{\mathrm{se}}$",
     'cost_go_error': r"$c_{\mathrm{ge}}$", 
     'alpha': r"$\alpha$",
     'gamma': r"$\gamma$",
@@ -97,7 +98,7 @@ colors = {'Female': "#7f4189", 'Male': "#ce6802"}
 
 sns.set_theme(style="white", rc={"axes.facecolor": (0, 0, 0, 0)})
 
-fig, axes = plt.subplots(2, 4, figsize=(10.0, 5.5))
+fig, axes = plt.subplots(3, 3, figsize=(8.0, 8.0))
 axes = axes.flatten()
 
 # Explicit bounds for specific parameters
@@ -158,7 +159,8 @@ for idx, p in enumerate(params):
         
         ax.axhline(offset, color='lightgray', linewidth=0.5, zorder=z_order - 0.5)
         
-        if idx % 4 == 0:
+        # Modified layout condition: changed from % 4 to % 3
+        if idx % 3 == 0:
             text_x = view_min - (view_max - view_min) * 0.05
             ax.text(text_x, offset + spacing * 0.15, g, 
                     ha='right', va='bottom', fontsize=9, color='black', zorder=10)

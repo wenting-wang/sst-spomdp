@@ -1,13 +1,13 @@
 import numpy as np
 
 class HDBM:
-    def __init__(self, alpha=0.85, rt_shift_ss=-2.0, rt_shift_se=5.0, a0=0.833, b0=0.167, omega=5.0, gamma=2.0):
+    def __init__(self, alpha=0.85, rt_shift_ss=-2.0, rt_shift_se=5.0, a0=0.833, b0=0.167, rho=6.0, gamma=2.0):
         self.alpha = alpha
         self.rt_shift_ss = rt_shift_ss
         self.rt_shift_se = rt_shift_se
         self.a0 = a0
         self.b0 = b0
-        self.omega = omega
+        self.rho = rho
         self.gamma = gamma
 
         self.a = self.a0
@@ -43,7 +43,7 @@ class HDBM:
         h_obj = self._get_hazard()
         h_subj = h_obj ** self.gamma
         
-        posterior_logit = prior_logit + self.omega * h_subj
+        posterior_logit = prior_logit + self.rho * h_subj
         r_final = 1.0 / (1.0 + np.exp(-posterior_logit))
 
         # 2. 反应性控制：对称反弹逻辑

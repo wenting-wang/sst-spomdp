@@ -28,7 +28,7 @@ PROJECT_ROOT = CURRENT_DIR.parent
 
 print(">>> RUNNING IN PROD MODE (Using local raw data) <<<")
 OUT_DIR = PROJECT_ROOT / "outputs"
-PARAMS_CSV = PROJECT_ROOT / "data" / "params_posteriors_hdbm_8p_v1.csv"
+PARAMS_CSV = PROJECT_ROOT / "data" / "params_posteriors_hdbm_9p_v7.csv"
 STATS_CSV = PROJECT_ROOT / "data" / "clinical_behavior.csv"
 
 OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -41,7 +41,7 @@ OUTPUT_SUPP_TEX = OUT_DIR / "tab_lm_params_hdbm_supp.tex"
 # =============================================================================
 PARAMS_OF_INTEREST = [
     'q_d', 'q_s', 'tau', 'cost_stop_error', 'cost_go_error', 
-    'alpha', 'gamma', 'w_err'
+    'alpha', 'gamma', 'rt_shift_ss', 'rt_shift_se'
 ]
 
 PARAM_DISPLAY_NAMES = {
@@ -52,7 +52,8 @@ PARAM_DISPLAY_NAMES = {
     'cost_go_error': r"$c_{\mathrm{ge}}$", 
     'alpha': r"$\alpha$",
     'gamma': r"$\gamma$",
-    'w_err': r"$w_{\mathrm{err}}$"
+    'rt_shift_ss': r"$\Delta_{\mathrm{ss}}$",
+    'rt_shift_se': r"$\Delta_{\mathrm{se}}$"
 }
 
 BASE_RHS = "C(sex, Treatment('Female')) + iq + adhd_med_flag"
@@ -102,17 +103,14 @@ def load_and_prep_data(params_path, stats_path, params_to_keep):
     print(f"-> Loaded parameters: {len(df_param)} rows")
     print(f"-> Loaded clinical stats: {len(df_stats)} rows")
 
-    # 1. 统一 ID 格式（去除可能存在的 NDAR_ 前缀）
     df_param['subject_id'] = df_param['subject_id'].astype(str).str.replace('NDAR_', '', regex=False)
     df_stats['subject_id'] = df_stats['subject_id'].astype(str).str.replace('NDAR_', '', regex=False)
 
-    # 2. 处理临床数据：只保留 baseline
     if 'year' in df_stats.columns:
         df_stats['year'] = df_stats['year'].astype(str)
         df_stats = df_stats[df_stats['year'] == 'baseline'].copy()
         print(f"-> Filtered clinical stats to baseline: {len(df_stats)} rows")
 
-    # 3. 处理参数数据：直接按 subject_id 进行 pivot，无视 year
     val_col = 'mean'
     if val_col not in df_param.columns:
         print(f"WARNING: '{val_col}' column not found in parameters file! Using first available numeric column.")
@@ -122,7 +120,6 @@ def load_and_prep_data(params_path, stats_path, params_to_keep):
     df_pivot.columns.name = None
     print(f"-> Pivoted parameters: {len(df_pivot)} unique subjects")
     
-    # 4. 仅基于 subject_id 合并两份数据
     df_merged = pd.merge(df_stats, df_pivot, on='subject_id', how='inner')
     print(f"-> After inner merge on subject_id: {len(df_merged)} rows")
     
