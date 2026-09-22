@@ -87,26 +87,31 @@ cd "${SCRATCH_DIRECTORY}"
 # 4. EXECUTE THE END-TO-END PIPELINE
 # ==============================================================================
 JOB_START_TIME=$(date +%s)
-# echo -e "\n================================================================"
-# echo ">>> STEP 1: Running E2E HDBM Fine-Tuning Pipeline at $(date)"
-# echo "================================================================"
 
-# 第一步：只生成一次共用数据集
 echo ">>> STEP 1: Simulate Dataset"
 srun python3 -u ${MODEL_FILE}.py --stage simulate \
     --n_sims ${N_SIMS} --grid_points ${GRID_POINTS}
 
-# 第二步：依次跑 4 个消融模型
 echo ">>> STEP 2: Training 4 Ablation Models"
 srun python3 -u ${MODEL_FILE}.py --stage train --epochs ${EPOCHS} --batch_size ${BATCH_SIZE}
 srun python3 -u ${MODEL_FILE}.py --stage train --epochs ${EPOCHS} --batch_size ${BATCH_SIZE} --no_aux
 srun python3 -u ${MODEL_FILE}.py --stage train --epochs ${EPOCHS} --batch_size ${BATCH_SIZE} --no_mask
 srun python3 -u ${MODEL_FILE}.py --stage train --epochs ${EPOCHS} --batch_size ${BATCH_SIZE} --no_mask --no_aux
 
-# 第三步：运行提取脚本
-echo ">>> STEP 3: Extracting Ablation Features for 20 Agents"
-# 确保你的 extract_ablation.py 也被拷贝到了 SCRATCH_DIRECTORY
+echo ">>> STEP 3: Extracting Ablation Features (Embeddings) for 20 Agents"
 srun python3 -u extract_ablation.py
+
+echo ">>> STEP 4: Running Recovery (Parameter Inference) for the SAME 20 Agents"
+srun python3 -u ${MODEL_FILE}.py --stage recover --K ${REC_K} --num_post ${REC_NUM_POST}
+srun python3 -u ${MODEL_FILE}.py --stage recover --K ${REC_K} --num_post ${REC_NUM_POST} --no_aux
+srun python3 -u ${MODEL_FILE}.py --stage recover --K ${REC_K} --num_post ${REC_NUM_POST} --no_mask
+srun python3 -u ${MODEL_FILE}.py --stage recover --K ${REC_K} --num_post ${REC_NUM_POST} --no_mask --no_aux
+
+echo ">>> STEP 5: Running Inference on Real Data (3000 subjects)"
+srun python3 -u ${MODEL_FILE}.py --stage inference --sst_folder ${RAW_DATA_DIR} --num_post ${REC_NUM_POST}
+srun python3 -u ${MODEL_FILE}.py --stage inference --sst_folder ${RAW_DATA_DIR} --num_post ${REC_NUM_POST} --no_aux
+srun python3 -u ${MODEL_FILE}.py --stage inference --sst_folder ${RAW_DATA_DIR} --num_post ${REC_NUM_POST} --no_mask
+srun python3 -u ${MODEL_FILE}.py --stage inference --sst_folder ${RAW_DATA_DIR} --num_post ${REC_NUM_POST} --no_mask --no_aux
 
 # ==============================================================================
 # 5. RETRIEVE RESULTS
