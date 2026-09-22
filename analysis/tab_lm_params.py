@@ -12,7 +12,7 @@ warnings.filterwarnings("ignore")
 # =============================================================================
 # 0. ARGUMENT PARSING
 # =============================================================================
-parser = argparse.ArgumentParser(description="Generate Linear Models Table for HDBM Parameters")
+parser = argparse.ArgumentParser(description="Generate Linear Models Table for sPOMDP Parameters")
 parser.add_argument(
     '--prod', 
     action='store_true', 
@@ -28,7 +28,7 @@ PROJECT_ROOT = CURRENT_DIR.parent
 
 print(">>> RUNNING IN PROD MODE (Using local raw data) <<<")
 OUT_DIR = PROJECT_ROOT / "outputs"
-PARAMS_CSV = PROJECT_ROOT / "data" / "params_posteriors_hdbm_9p_v7.csv"
+PARAMS_CSV = PROJECT_ROOT / "data" / "params_posteriors_hdbm_8p_v5.csv"
 STATS_CSV = PROJECT_ROOT / "data" / "clinical_behavior.csv"
 
 OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -40,7 +40,9 @@ OUTPUT_SUPP_TEX = OUT_DIR / "tab_lm_params_hdbm_supp.tex"
 # 2. MODEL CONFIGURATIONS
 # =============================================================================
 PARAMS_OF_INTEREST = [
-    'q_d', 'q_s', 'tau', 'cost_stop_error', 'cost_go_error', 
+    'q_d', 'q_s', 'tau', 
+    # 'cost_stop_error', 
+    'cost_go_error', 
     'alpha', 'gamma', 'rt_shift_ss', 'rt_shift_se'
 ]
 
@@ -48,7 +50,7 @@ PARAM_DISPLAY_NAMES = {
     'q_d': r"$\chi$", 
     'q_s': r"$\delta$",
     'tau': r"$\tau$", 
-    'cost_stop_error': r"$c_{\mathrm{se}}$",
+    # 'cost_stop_error': r"$c_{\mathrm{se}}$",
     'cost_go_error': r"$c_{\mathrm{ge}}$", 
     'alpha': r"$\alpha$",
     'gamma': r"$\gamma$",
@@ -242,7 +244,7 @@ def build_main_latex_table(df_res, n_subjects):
         r"    \renewcommand{\arraystretch}{1.0}",
         r"    \footnotesize",
         r"    \begin{longtable}{l r r r r r}",
-        r"        \caption{\textbf{HDBM Parameter Regression Coefficients and Effect Sizes}}",
+        r"        \caption{\textbf{sPOMDP Parameter Regression Coefficients and Effect Sizes}}",
         r"        \label{tab:param_regression_hdbm_main} \\",
         r"        \toprule",
         r"        \textbf{Parameters} & ",
@@ -313,7 +315,7 @@ def build_supp_latex_table(df_supp):
         r"    \renewcommand{\arraystretch}{1.0}",
         r"    \footnotesize",
         r"    \begin{longtable}{l l c r r}",
-        r"        \caption{\textbf{Supplementary: HDBM BIC Model Comparisons}}",
+        r"        \caption{\textbf{Supplementary: sPOMDP BIC Model Comparisons}}",
         r"        \label{tab:bic_comparison_hdbm} \\",
         r"        \toprule",
         r"        \textbf{Parameter} & \textbf{Model} & \textbf{$df$} & \textbf{BIC} & \textbf{$\Delta$BIC} \\",
