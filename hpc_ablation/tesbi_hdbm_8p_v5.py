@@ -215,7 +215,7 @@ def build_per_trial_features(outcomes: list, use_index=True) -> np.ndarray:
         prev_oh, prev_rt[:, None], prev_ssd[:, None], delta_ssd[:, None],
         delta_rt[:, None],
         run_length[:, None], 
-        z_rt[:, None],  # 【关键】用 z_rt 完美平替 local_avg_rt
+        z_rt[:, None],
         h_obj_feat[:, None],
         cumulative_stop_rate[:, None],
         is_pos_1[:, None], is_pos_2[:, None]
