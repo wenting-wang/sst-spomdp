@@ -374,12 +374,7 @@ class EndToEndTeSBI(nn.Module):
             h_subj_pred = self.h_subj_head(h).squeeze(-1)
         else:
             r_pred, prior_pred, h_subj_pred = None, None, None
-            
-        # # 同时预测三条辅助轨迹
-        # r_pred = self.r_head(h).squeeze(-1) 
-        # prior_pred = self.prior_head(h).squeeze(-1)
-        # h_subj_pred = self.h_subj_head(h).squeeze(-1)
-        
+               
         if extract_mode:
             return h, pooled_h, r_pred, prior_pred, h_subj_pred
             
@@ -387,15 +382,10 @@ class EndToEndTeSBI(nn.Module):
             if self.use_aux:
                 return dist.log_prob(true_params_scaled), r_pred, prior_pred, h_subj_pred
             else:
-                return dist.log_prob(true_params_scaled) # 没有 aux loss
+                return dist.log_prob(true_params_scaled) # no aux loss
         
         return dist
         
-        # if true_params_scaled is not None:
-        #     return dist.log_prob(true_params_scaled), r_pred, prior_pred, h_subj_pred
-        
-        # # 推断模式只返回分布对象
-        # return dist
 
 # ==============================================================================
 # PIPELINE STAGES
