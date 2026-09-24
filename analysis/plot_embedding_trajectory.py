@@ -6,7 +6,9 @@ from pathlib import Path
 from matplotlib.colors import Normalize
 import matplotlib.cm as cm
 
-def plot_matplotlib_trajectory_final(pt_path="outputs_run_11943503_tesbi_hdbm_8p_v5/ablation_features_20agents.pt"):
+# def plot_matplotlib_trajectory_final(pt_path="outputs_run_11943503_tesbi_hdbm_8p_v5/ablation_features_20agents.pt"):
+def plot_matplotlib_trajectory_final(pt_path="outputs_run_11943503_tesbi_hdbm_8p_v5/ablation_features_real_subjects.pt"):
+
     print(f"Loading features from {pt_path} for final Matplotlib visualization...")
     data = torch.load(pt_path, weights_only=False)
     
@@ -17,7 +19,7 @@ def plot_matplotlib_trajectory_final(pt_path="outputs_run_11943503_tesbi_hdbm_8p
         ("nomask_noaux", "NoMask + NoAux")
     ]
     
-    agent_idx = 0 
+    agent_idx = 2
     num_trials = 360
     
     fig = plt.figure(figsize=(24, 6))
