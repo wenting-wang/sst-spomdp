@@ -1,4 +1,4 @@
-subject_id,block,run_index,run_length_sum,prev_stop_acc,prev_stop_ssd,mean_rt,mean_acc
+subject_id,block,run_index,run_length_sum,stop_acc,stop_ssd,mean_rt,mean_acc
 INV003RTV85,1,1,3,1,50,672,1.0
 INV003RTV85,1,2,5,1,100,586,1.0
 INV003RTV85,1,3,6,1,150,561,1.0
