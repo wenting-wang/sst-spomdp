@@ -28,24 +28,30 @@ def extract_go_runs(is_go_array, rt_array, acc_array, stop_acc_array, ssd_array)
     go_position >0: Go trials after the Stop trial
     """
     runs = []
+    
+    # 状态变量初始化
     current_run_rts = []
     current_run_accs = []
-    seen_first_stop = False 
     
+    # 跟踪紧挨着 Stop 前的那个 Go 试次
     last_go_rt = np.nan
     last_go_acc = np.nan
     
+    # 初始化第一个序列的前置属性
     current_pos_minus1_rt = np.nan
     current_pos_minus1_acc = np.nan
-    
     current_stop_acc = np.nan
     current_stop_ssd = np.nan
     current_stop_rt = np.nan
     
+    # 用来判断是否是 Block 的第一个试次就是 Stop
+    is_first_trial = True
+    
     for go_flag, rt, acc, stop_acc, ssd in zip(is_go_array, rt_array, acc_array, stop_acc_array, ssd_array):
-        if not go_flag: 
-            seen_first_stop = True
-            if current_run_rts: 
+        if not go_flag: # 遇到 Stop Trial
+            # 1. 遇到 Stop 时，说明上一段的 Go 序列已经结束，应该把它封存并加入 runs
+            # 即使 current_run_rts 是空的（比如连续遇到两次 Stop），也需要生成一个只有 Stop 记录的 Run
+            if not is_first_trial or (is_first_trial and go_flag == False):
                 runs.append({
                     'run_length': len(current_run_rts),
                     'rts': [float(x) for x in current_run_rts],
@@ -56,28 +62,32 @@ def extract_go_runs(is_go_array, rt_array, acc_array, stop_acc_array, ssd_array)
                     'stop_ssd': float(current_stop_ssd) if pd.notna(current_stop_ssd) else np.nan,
                     'stop_rt': float(current_stop_rt) if pd.notna(current_stop_rt) else np.nan
                 })
-                current_run_rts = []
-                current_run_accs = []
             
+            # 2. 清空并准备开启下一段 Go 序列
+            current_run_rts = []
+            current_run_accs = []
+            
+            # 3. 核心修复：更新【当前】这个 Stop trial 的属性，为下一个 run 的打包做准备
+            # 这个 Stop 前面的那一个 Go，就是刚刚在前面循环里存下来的 last_go
             current_pos_minus1_rt = last_go_rt
             current_pos_minus1_acc = last_go_acc
             
-            if pd.notna(stop_acc):
-                current_stop_acc = stop_acc
-            if pd.notna(ssd):
-                current_stop_ssd = ssd
-            
-            # Stop trials might have an RT (e.g., failed inhibition)
+            # Stop trial might have an RT (e.g., failed inhibition)
             current_stop_rt = rt
+            current_stop_acc = stop_acc if pd.notna(stop_acc) else np.nan
+            current_stop_ssd = ssd if pd.notna(ssd) else np.nan
             
-        else: 
-            if seen_first_stop:
-                current_run_rts.append(rt)
-                current_run_accs.append(acc)
-                
+        else: # 遇到 Go Trial
+            current_run_rts.append(rt)
+            current_run_accs.append(acc)
+            
+            # 永远保持对最后一个 Go 的记忆，以备下一个 Stop 使用
             last_go_rt = rt
             last_go_acc = acc
+            
+        is_first_trial = False
                 
+    # 循环结束后，收尾打包最后一段 Go 序列（因为最后一段后面没有 Stop 来触发打包了）
     if current_run_rts:
         runs.append({
             'run_length': len(current_run_rts),
@@ -181,29 +191,33 @@ def main():
                             'mean_acc': mean_acc
                         })
                         
-                        # Go trial before stop (go_position = -1)
-                        detailed_results.append({
-                            'subject_id': subject_id,
-                            'block': block_idx,
-                            'run_index': run_idx,
-                            'stop_acc': int(stop_acc) if pd.notna(stop_acc) else "",
-                            'stop_ssd': int(round(stop_ssd)) if pd.notna(stop_ssd) else "",
-                            'go_position': -1,
-                            'rt': int(round(run['pos_minus1_rt'])) if pd.notna(run['pos_minus1_rt']) else "",
-                            'go_acc': int(run['pos_minus1_acc']) if pd.notna(run['pos_minus1_acc']) else ""
-                        })
+                        # Go trial before stop (go_position = -1) - Only if it actually exists!
+                        if pd.notna(run['pos_minus1_rt']) or pd.notna(run['pos_minus1_acc']):
+                            detailed_results.append({
+                                'subject_id': subject_id,
+                                'block': block_idx,
+                                'run_index': run_idx,
+                                'stop_acc': int(stop_acc) if pd.notna(stop_acc) else "",
+                                'stop_ssd': int(round(stop_ssd)) if pd.notna(stop_ssd) else "",
+                                'go_position': -1,
+                                'rt': int(round(run['pos_minus1_rt'])) if pd.notna(run['pos_minus1_rt']) else "",
+                                'go_acc': int(run['pos_minus1_acc']) if pd.notna(run['pos_minus1_acc']) else ""
+                            })
 
                         # Stop trial itself (go_position = 0)
-                        detailed_results.append({
-                            'subject_id': subject_id,
-                            'block': block_idx,
-                            'run_index': run_idx,
-                            'stop_acc': int(stop_acc) if pd.notna(stop_acc) else "",
-                            'stop_ssd': int(round(stop_ssd)) if pd.notna(stop_ssd) else "",
-                            'go_position': 0,
-                            'rt': int(round(stop_rt)) if pd.notna(stop_rt) else "",
-                            'go_acc': "" # ACC is already recorded in stop_acc
-                        })
+                        # We should only output the stop trial if this run was triggered by an actual stop trial
+                        # The very first run of a block might just be leading Go trials without a prior stop
+                        if pd.notna(stop_ssd) or pd.notna(stop_rt):
+                            detailed_results.append({
+                                'subject_id': subject_id,
+                                'block': block_idx,
+                                'run_index': run_idx,
+                                'stop_acc': int(stop_acc) if pd.notna(stop_acc) else "",
+                                'stop_ssd': int(round(stop_ssd)) if pd.notna(stop_ssd) else "",
+                                'go_position': 0,
+                                'rt': int(round(stop_rt)) if pd.notna(stop_rt) else "",
+                                'go_acc': "" # ACC is already recorded in stop_acc
+                            })
                         
                         # Go trials after stop (go_position = 1, 2, 3...)
                         for pos_idx, (rt, acc) in enumerate(zip(run['rts'], run['accs']), start=1):
