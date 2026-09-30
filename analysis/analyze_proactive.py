@@ -14,18 +14,16 @@ OUTPUT_IMG = BASE_DIR / 'outputs' / 'proactive_control.png'
 MAX_POS = 20
 
 # --- STABLE THRESHOLDS ---
-# Adjusted for Z-score magnitude (values typically between -3 and 3)
-# STABLE_SLOPE_THRES = 0.05     
-# STABLE_CURVE_THRES = 0.02     
-
 STABLE_SLOPE_THRES = 0.03
 STABLE_CURVE_THRES = 0.01 
 
 def fit_weighted_trends(group):
-    g = group[group['go_position'] >= 3]  # Focus on positions 3 and above for trend fitting
-    x = g['go_position'].values
-    y = g['rt_zscore'].values  # Fitting directly on z-score now
-    w = np.sqrt(g['count'].values) 
+    g = group[group['go_position'] >= 3]
+    g_valid = g.dropna(subset=['rt_zscore', 'count'])
+    
+    x = g_valid['go_position'].values
+    y = g_valid['rt_zscore'].values
+    w = np.sqrt(g_valid['count'].values) 
     
     if len(x) >= 3:
         z1 = np.polyfit(x, y, 1, w=w)
@@ -41,7 +39,7 @@ def fit_weighted_trends(group):
             
         if abs(slope) < STABLE_SLOPE_THRES and abs(a) < STABLE_CURVE_THRES:
             strategy = 'Stable (Flat)'
-        elif 2.5 <= vertex <= (MAX_POS - 0.5):
+        elif 3 <= vertex <= MAX_POS:
             if a > 0:
                 strategy = 'Fast-then-Slow (U-Shape)'
             else:
@@ -70,19 +68,20 @@ def main():
         return
         
     df = pd.read_csv(DATA_FILE)
+    
+    # 过滤大于 1000ms 的异常试次，避免其影响聚类
+    df.loc[df['rt'] > 1000, 'rt'] = np.nan
     df = df.dropna(subset=['rt'])
+    
     df = df.sort_values(['subject_id', 'block', 'run_index', 'go_position'])
     
-    # 1. GLOBAL Z-SCORING: Calculate mean and std across ALL trials for each subject
     print(">>> Calculating global session-wise Z-scores...")
     subj_global_stats = df.groupby('subject_id')['rt'].agg(global_mean='mean', global_std='std').reset_index()
     df = df.merge(subj_global_stats, on='subject_id')
     df['rt_zscore'] = (df['rt'] - df['global_mean']) / df['global_std']
 
-    # 2. Filter to max position of interest
     df_filtered = df[df['go_position'] <= MAX_POS].copy()
     
-    # 3. Group by position
     subj_pos = df_filtered.groupby(['subject_id', 'go_position']).agg(
         rt_zscore=('rt_zscore', 'mean'), 
         count=('rt_zscore', 'count')
@@ -121,7 +120,6 @@ def main():
             ax.text(0.5, y_max * 0.95, ' Stop ', color='gray', ha='center', va='top', 
                     bbox=dict(facecolor='white', alpha=0.8, edgecolor='none'), zorder=5, fontsize=9)
 
-    # --- TOP ROW [0, 0:5] Global Mean ---
     ax_global = fig.add_subplot(gs[0, 0:5])
     sns.lineplot(
         data=pivot_df_z_long, x='go_position', y='rt_zscore', 
@@ -133,7 +131,6 @@ def main():
     ax_global.set_xticks(range(0, MAX_POS + 1))
     draw_stop_divider(ax_global)
 
-    # --- TOP ROW [0, 5:10] Bar Plot ---
     ax_bar = fig.add_subplot(gs[0, 5:10])
     strat_counts = trends_df['strategy'].value_counts()
     sns.barplot(
@@ -148,34 +145,21 @@ def main():
         v = strat_counts.get(category, 0)
         ax_bar.text(i, v + (v*0.02), str(v), ha='center', va='bottom', fontweight='bold')
 
-    # --- TOP ROW [0, 10:15] Scatter Mapping (MODIFIED FOR VERTEX VS CURVE) ---
     ax_scatter = fig.add_subplot(gs[0, 10:15])
-    
-    # Filter out invalid vertices to prevent x-axis distortion
     valid_vertex_df = trends_df[trends_df['vertex'] != -999]
-    
     sns.scatterplot(
         data=valid_vertex_df, x='vertex', y='quadratic_curve', hue='strategy',
         hue_order=strat_order, palette=pal, alpha=0.6, s=20, ax=ax_scatter
     )
-    
     ax_scatter.axhline(0, color='black', linestyle='--')
-    
-    # Highlight the valid vertex range (Vertical band for U-shape/Inv-U detection)
-    ax_scatter.axvspan(2.5, MAX_POS - 0.5, color='gray', alpha=0.1, zorder=0)
-    
-    # Highlight the stable quadratic curve threshold (Horizontal band)
+    ax_scatter.axvspan(3, MAX_POS, color='gray', alpha=0.1, zorder=0)
     ax_scatter.axhspan(-STABLE_CURVE_THRES, STABLE_CURVE_THRES, color='gray', alpha=0.1, zorder=0)
-    
     ax_scatter.set_title('Mathematical Feature Space (Vertex vs Curve)', fontweight='bold')
     ax_scatter.set_xlabel('Vertex Position')
     ax_scatter.set_ylabel('Quadratic Curve Coefficient (a)')
-    
-    # Set strict axis limits to focus on the dense clusters and filter out vertex noise from linear models
     ax_scatter.set_xlim(-10, MAX_POS + 10)
     ax_scatter.set_ylim(-0.15, 0.15)
 
-    # --- BOTTOM ROW: 5 Separate Strategy Subplots ---
     axes_strat = []
     random.seed(42) 
     
