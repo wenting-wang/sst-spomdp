@@ -24,7 +24,9 @@ OUTPUT_PLOT = BASE_DIR / 'ppc_matched.png'
 SCATTER_PLOT = BASE_DIR / 'strategy_scatter.png'
 
 # === 新增控制开关 ===
-RUN_MODE = 'empirical_only'  # 可选: 'empirical_only' 或 'full'
+# RUN_MODE = 'empirical_only'  # 可选: 'empirical_only' 或 'full'
+RUN_MODE = 'full'  # 可选: 'empirical_only' 或 'full'
+
 MIN_FIT_LEN = 8              # 强迫算法只在长序列受试者中寻找特征
 
 # ==========================================
@@ -56,14 +58,22 @@ FIXED_PARAMS = {
 # ==========================================
 # 2. Sequence Extraction & Percentile Selection
 # ==========================================
-def extract_subject_sequence(df_subj_raw):
+def extract_subject_sequence_and_ssd(df_subj_raw):
     df_sorted = df_subj_raw.sort_values(['block', 'run_index', 'go_position'])
     seq = []
+    ssd_seq = []
+    
+    possible_ssd_cols = ['stop_ssd', 'ssd', 'stop_signal_delay', 'SSD', 'delay']
+    ssd_col = next((col for col in possible_ssd_cols if col in df_sorted.columns), None)
+    
+    if ssd_col is None:
+        raise KeyError(f"Missing SSD column. Available columns: {df_sorted.columns.tolist()}")
+
     current_block = None
     
-    for row in df_sorted.itertuples():
-        pos = row.go_position
-        block = row.block
+    for _, row in df_sorted.iterrows():
+        pos = row['go_position']
+        block = row['block']
         
         if block != current_block:
             current_block = block
@@ -74,12 +84,25 @@ def extract_subject_sequence(df_subj_raw):
         if pos == -1:
             if is_first_trial_of_block:
                 seq.append(0)
+                ssd_seq.append(np.nan)
         elif pos == 0:
-            seq.append(1) 
+            seq.append(1)
+            
+            raw_ssd = row[ssd_col]
+            if pd.isna(raw_ssd):
+                ssd_steps = 2
+            else:
+                ssd_steps = int(round(float(raw_ssd) / 25.0))
+                ssd_steps = max(2, min(ssd_steps, 34))
+                
+            ssd_seq.append(ssd_steps)
+            
         elif pos > 0:
             seq.append(0) 
+            ssd_seq.append(np.nan)
             
-    return np.array(seq, dtype=int)
+    return np.array(seq, dtype=int), np.array(ssd_seq, dtype=np.float32)
+
 
 def plot_strategy_scatter(df_classified, selected_subjs=None, labels=None):
     print(">>> Generating Dual-Panel Scatter Plot (Slope, Curve, Vertex)...")
@@ -161,7 +184,7 @@ def plot_strategy_scatter(df_classified, selected_subjs=None, labels=None):
 
 
 def select_percentile_subjects(df_real_clean, valid_subjects):
-    print(">>> Classifying empirical data using exact 20% percentiles and vertex logic...")
+    print(">>> Classifying empirical data using strict feature isolation...")
     
     if TRENDS_CSV.exists():
         trends = pd.read_csv(TRENDS_CSV)
@@ -175,20 +198,15 @@ def select_percentile_subjects(df_real_clean, valid_subjects):
             rt_zscore=('rt_zscore', 'mean'), count=('rt_zscore', 'count')
         ).reset_index()
 
-
         results = []
         for subj, g in subj_pos.groupby('subject_id'):
             g_valid = g.dropna(subset=['rt_zscore', 'count'])
-            
-            # === 新增：硬核过滤，样本量 <= 1 的位置直接剥夺拟合资格 ===
-            g_valid = g_valid[g_valid['count'] > 1]
+            g_valid = g_valid[g_valid['count'] > 1] 
             
             x = g_valid['go_position'].values
             y = g_valid['rt_zscore'].values
             w = np.sqrt(g_valid['count'].values)
             
-            # 注意：这里的 len(x) 是经过 >1 过滤后，剩下的有效位置数量
-            # 只有当一个受试者拥有足够多（>= MIN_FIT_LEN）的“高质量”位置时，才去拟合他
             if len(x) >= MIN_FIT_LEN:  
                 z1 = np.polyfit(x, y, 1, w=w)
                 z2 = np.polyfit(x, y, 2, w=w)
@@ -196,39 +214,40 @@ def select_percentile_subjects(df_real_clean, valid_subjects):
                 vertex = -z2[1]/(2*a) if a != 0 else -999
                 results.append({'subject_id': subj, 'slope': z1[0], 'curve': a, 'vertex': vertex})
                 
-                
         trends = pd.DataFrame(results)
         trends.to_csv(TRENDS_CSV, index=False)
 
     pool = trends[trends['subject_id'].isin(valid_subjects)].copy()
     
-    k = int(len(pool) * 0.2)
+    # ==========================================
+    # 核心修改：基于特征的纯粹隔离分类
+    # ==========================================
+    CURVE_THRES = 0.005
+    SLOPE_THRES = 0.02
     
-    u_pool = pool[(pool['vertex'] >= 3) & (pool['vertex'] <= 20) & (pool['curve'] > 0)]
-    ushapes = u_pool.sort_values('curve', ascending=False).head(k).copy()
+    # 1. 纯粹的 U-Shape / Inv-U (必须有足够的弯曲度，且顶点在合法区间)
+    u_pool = pool[(pool['vertex'] >= 3) & (pool['vertex'] <= 20) & (pool['curve'] >= CURVE_THRES)]
+    ushapes = u_pool.copy()
     ushapes['strategy'] = 'U-Shape'
     ushapes['sort_metric'] = ushapes['curve']
     
-    invu_pool = pool[(pool['vertex'] >= 3) & (pool['vertex'] <= 20) & (pool['curve'] < 0)]
-    invus = invu_pool.sort_values('curve', ascending=True).head(k).copy()
+    invu_pool = pool[(pool['vertex'] >= 3) & (pool['vertex'] <= 20) & (pool['curve'] <= -CURVE_THRES)]
+    invus = invu_pool.copy()
     invus['strategy'] = 'Inv-U'
     invus['sort_metric'] = invus['curve'].abs() 
     
-    assigned = pd.concat([ushapes, invus])
+    # 2. 纯粹的线性群体 (限制 curve 极小，彻底杜绝大弯曲混入，保证是一条直线)
+    linear_pool = pool[pool['curve'].abs() < CURVE_THRES]
     
-    rem = pool[~pool['subject_id'].isin(assigned['subject_id'])].sort_values('slope', ascending=False)
-    
-    slows = rem.iloc[:k].copy()
+    slows = linear_pool[linear_pool['slope'] >= SLOPE_THRES].copy()
     slows['strategy'] = 'Slowing Down'
     slows['sort_metric'] = slows['slope']
     
-    speeds = rem.iloc[-k:].copy()
+    speeds = linear_pool[linear_pool['slope'] <= -SLOPE_THRES].copy()
     speeds['strategy'] = 'Speeding Up'
     speeds['sort_metric'] = speeds['slope'].abs()
     
-    assigned2 = pd.concat([assigned, slows, speeds])
-    
-    stables = pool[~pool['subject_id'].isin(assigned2['subject_id'])].copy()
+    stables = linear_pool[linear_pool['slope'].abs() < SLOPE_THRES].copy()
     stables['strategy'] = 'Stable'
     stables['sort_metric'] = -(stables['slope'].abs() + stables['curve'].abs())
 
@@ -240,30 +259,29 @@ def select_percentile_subjects(df_real_clean, valid_subjects):
         df_sorted = df_group.sort_values(by='sort_metric').reset_index(drop=True)
         n = len(df_sorted)
         
-        # 提取 90%, 95%, 99% 
+        # 提取 90%, 95%, 99% 的极值人群
         i_90, i_95, i_99 = int(n * 0.90), int(n * 0.95), int(n * 0.99)
         
         if n < 3:
             i_90, i_95, i_99 = 0, min(1, n-1), n-1
             
         return [
-            (df_sorted.iloc[i_90]['subject_id'], f"{label}\n(90%)"),
             (df_sorted.iloc[i_95]['subject_id'], f"{label}\n(95%)"),
+            (df_sorted.iloc[i_90]['subject_id'], f"{label}\n(90%)"),
             (df_sorted.iloc[i_99]['subject_id'], f"{label}\n(99%)")
         ]
-        
+
     st_res = get_extreme_percentiles(stables, 'Stable')
     sl_res = get_extreme_percentiles(slows, 'Slowing Down')
     sp_res = get_extreme_percentiles(speeds, 'Speeding Up')
     u_res = get_extreme_percentiles(ushapes, 'U-Shape')
     iu_res = get_extreme_percentiles(invus, 'Inv-U')
     
-    # 排序：98% 最极端放第一排，90% 第二排，75% 第三排
-    row1_98pct = [st_res[2], sl_res[2], sp_res[2], u_res[2], iu_res[2]]
-    row2_90pct = [st_res[1], sl_res[1], sp_res[1], u_res[1], iu_res[1]]
-    row3_75pct = [st_res[0], sl_res[0], sp_res[0], u_res[0], iu_res[0]]
+    row1_99pct = [st_res[2], sl_res[2], sp_res[2], u_res[2], iu_res[2]]
+    row2_95pct = [st_res[1], sl_res[1], sp_res[1], u_res[1], iu_res[1]]
+    row3_90pct = [st_res[0], sl_res[0], sp_res[0], u_res[0], iu_res[0]]
     
-    final_list = row1_98pct + row2_90pct + row3_75pct
+    final_list = row1_99pct + row2_95pct + row3_90pct
     selected_subjs = [x[0] for x in final_list if x[0] is not None]
     labels = {x[0]: x[1] for x in final_list if x[0] is not None}
 
@@ -271,7 +289,6 @@ def select_percentile_subjects(df_real_clean, valid_subjects):
     plot_strategy_scatter(all_classified, selected_subjs, labels)
 
     return selected_subjs, labels
-
 
 # ==========================================
 # 3. Simulation Function (Matched Sequence)
@@ -284,7 +301,7 @@ def run_ppc_simulation_matched(df_params, target_subjects, df_real_raw, grid_poi
         subj_id = row['subject_id']
         
         df_subj_raw = df_real_raw[df_real_raw['subject_id'] == subj_id]
-        sequence = extract_subject_sequence(df_subj_raw)
+        sequence, ssd_sequence = extract_subject_sequence_and_ssd(df_subj_raw)
         
         print(f"Simulating Subject: {subj_id} with MATCHED empirical sequence (Length: {len(sequence)})...")
         
@@ -295,7 +312,7 @@ def run_ppc_simulation_matched(df_params, target_subjects, df_real_raw, grid_poi
         r_values, model_grid = precompute_pomdp_grid(base_params, r_grid_points=grid_points)
         hdbm_model = HDBM(alpha=row["alpha"], rt_shift_ss=row["rt_shift_ss"], rt_shift_se=row["rt_shift_se"], rho=FIXED_PARAMS["rho"], gamma=row["gamma"])
         
-        outcomes, r_traj, prior_traj, h_subj_traj = simu_task_hdbm(r_values, model_grid, sequence, hdbm_model, verbose=False)
+        outcomes, r_traj, prior_traj, h_subj_traj = simu_task_hdbm(r_values, model_grid, sequence, ssd_sequence, hdbm_model, verbose=False)
         df_out = pd.DataFrame(outcomes, columns=["result", "rt", "ssd"])
         
         stops = df_out[df_out['result'].isin(['SS', 'SE'])].index.tolist()
@@ -340,11 +357,9 @@ if __name__ == "__main__":
         df_real_clean = df_real_raw[df_real_raw['go_position'] != 0].copy()
 
         # === 核心逻辑：极端长尾受试者过滤 ===
-        # 直接定位到最后一个位置 (go_position = 20)
         pos20_data = df_real_clean[(df_real_clean['go_position'] == 20) & (df_real_clean['rt'].notna())]
         subj_pos20_counts = pos20_data.groupby('subject_id').size()
         
-        # 要求在位置 20 至少有 1 次有效反应 (如果人数充足，可以设为 >= 2)
         valid_long_subjs = subj_pos20_counts[subj_pos20_counts >= 1].index
         
         df_real_clean = df_real_clean[df_real_clean['subject_id'].isin(valid_long_subjs)]
