@@ -6,7 +6,7 @@ from joblib import Parallel, delayed
 import random
 
 # 直接从主脚本导入网络、模拟函数和常量
-from tesbi_hdbm_8p_v5 import (
+from hpc_ablation.tesbi_8p_v5 import (
     EndToEndTeSBI, 
     worker_simulate, 
     PARAM_ORDER, 

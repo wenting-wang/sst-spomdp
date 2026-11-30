@@ -225,6 +225,6 @@ fig.legend(handles=legend_elements, loc='upper center', bbox_to_anchor=(0.5, 1.0
 
 plt.subplots_adjust(top=0.88, bottom=0.08, left=0.10, right=0.98, hspace=0.35, wspace=0.25)
 
-output_filepath = OUT_DIR / 'fig_param_adhd_hdbm.png'
+output_filepath = OUT_DIR / 'param_adhd_hdbm.png'
 plt.savefig(output_filepath, dpi=300, bbox_inches='tight', transparent=False)
 print(f"Plot successfully saved to: {output_filepath}")

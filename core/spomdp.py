@@ -1,6 +1,6 @@
 import numpy as np
 
-class HDBM:
+class SPOMDP:
     def __init__(self, alpha=0.85, rt_shift_ss=-2.0, rt_shift_se=5.0, a0=0.833, b0=0.167, rho=6.0, gamma=2.0):
         self.alpha = alpha
         self.rt_shift_ss = rt_shift_ss
