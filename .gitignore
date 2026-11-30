@@ -1,0 +1,10 @@
+# Local & sensitive data
+data/raw/*
+
+# Heavy run outputs & intermediate artifacts
+results/runs/*
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
