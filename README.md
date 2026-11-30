@@ -1,1 +1,1 @@
-# sst-hdbm-mac
+# sst-spomdp
