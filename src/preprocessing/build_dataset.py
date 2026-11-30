@@ -25,7 +25,7 @@ parent_dir = os.path.dirname(current_dir)
 sys.path.append(parent_dir)
 
 from src.preprocessing.preprocessing import preprocessing
-from src.metrics.metrics_within import get_stats_mean
+from metrics.within import get_stats_mean
 
 pd.set_option('future.no_silent_downcasting', True)
 # ==============================================================================

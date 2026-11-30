@@ -1,8 +1,8 @@
 # Local & sensitive data
-data/raw/*
+data/raw/
 
 # Heavy run outputs & intermediate artifacts
-results/runs/*
+results/runs/
 
 # Python artifacts
 __pycache__/
