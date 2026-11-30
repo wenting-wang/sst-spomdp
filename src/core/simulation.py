@@ -1,5 +1,5 @@
 import numpy as np
-from core.pomdp import POMDP 
+from src.core.pomdp import POMDP 
 
 def simu_trial(model, true_go_state, true_stop_state, ssd, verbose=False):
     """

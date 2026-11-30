@@ -11,7 +11,7 @@ warnings.simplefilter('ignore')
 BASE_DIR = Path(__file__).resolve().parent.parent if '__file__' in globals() else Path.cwd()
 sys.path.append(str(BASE_DIR))
 
-from core.simulation import precompute_pomdp_grid, simu_task_hdbm
+from src.core.simulation import precompute_pomdp_grid, simu_task_hdbm
 from core.hdbm import HDBM
 
 # ==========================================

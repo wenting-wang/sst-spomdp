@@ -33,12 +33,12 @@ import zuko
 current_dir = Path(__file__).resolve().parent
 sys.path.append(str(current_dir.parent))
 
-from core.pomdp import POMDP
-from core.simulation import precompute_pomdp_grid, simu_task_hdbm
+from src.core.pomdp import POMDP
+from src.core.simulation import precompute_pomdp_grid, simu_task_hdbm
 from core.hdbm import HDBM
 
 try:
-    from utils.preprocessing import preprocessing
+    from src.preprocessing.preprocessing import preprocessing
     USE_PREPROCESSING = True
 except ImportError:
     USE_PREPROCESSING = False
