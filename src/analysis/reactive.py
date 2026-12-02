@@ -101,7 +101,7 @@ def main():
         .reset_index()
     )
 
-    # --- B & C. CALCULATE PSR AND RECOVERY PER RUN ---
+    # --- B & C. CALCULATE PSR AND Rebound PER RUN ---
     df_go = df_local[df_local['go_position'].isin([-1, 1, 2])].dropna(subset=['rt'])
     pivot_df = df_go.pivot_table(
         index=['subject_id', 'block', 'run_index', 'stop_acc', 'stop_ssd', 'stop_outcome'],
@@ -115,7 +115,7 @@ def main():
 
     pivot_df = pivot_df.dropna(subset=[-1, 1, 2]).copy()
     pivot_df['psr'] = pivot_df[1] - pivot_df[-1]       # Post-Stop Response: RT(1) - RT(-1)
-    pivot_df['recovery'] = pivot_df[2] - pivot_df[1]   # Reactive Recovery: RT(2) - RT(1)
+    pivot_df['rebound'] = pivot_df[2] - pivot_df[1]   # Reactive Rebound: RT(2) - RT(1)
 
     if INCLUDE_ALL_STOP:
         pivot_all = pivot_df.copy()
@@ -126,13 +126,13 @@ def main():
 
     # Aggregate to subject level
     subj_metrics = (
-        combined_runs.groupby(['subject_id', 'stop_outcome'])[['psr', 'recovery']]
+        combined_runs.groupby(['subject_id', 'stop_outcome'])[['psr', 'rebound']]
         .mean()
         .reset_index()
     )
 
     subj_ssd_metrics = (
-        combined_runs.groupby(['subject_id', 'stop_outcome', 'stop_ssd'])[['psr', 'recovery']]
+        combined_runs.groupby(['subject_id', 'stop_outcome', 'stop_ssd'])[['psr', 'rebound']]
         .mean()
         .reset_index()
     )
@@ -216,7 +216,7 @@ def main():
     bracket_y2 = y_max + y_span * 0.05
     bracket_h = y_span * 0.025
     draw_bracket(ax_traj, -1, 1, bracket_y1, bracket_h, 'PSR (Post-Stop Response)')
-    draw_bracket(ax_traj, 1, 2, bracket_y2, bracket_h, 'Recovery')
+    draw_bracket(ax_traj, 1, 2, bracket_y2, bracket_h, 'Rebound')
 
     ax_traj.set_xlabel('Go Trial Position', fontsize=9.5)
     ax_traj.set_ylabel('Mean RT (ms)', fontsize=9.5)
@@ -240,11 +240,11 @@ def main():
     )
     add_panel_label(ax_psr, 'B', x=-0.18, y=1.04)
 
-    # --- PANEL C: Reactive Recovery Box + Scatter ---
+    # --- PANEL C: Reactive Rebound Box + Scatter ---
     ax_rec = fig.add_subplot(gs_top[0, 2])
     plot_box_scatter(
-        ax_rec, subj_metrics, 'recovery', hue_order, pal,
-        x_tick_labels, r'$\Delta$RT (Recovery) (ms)'
+        ax_rec, subj_metrics, 'rebound', hue_order, pal,
+        x_tick_labels, r'$\Delta$RT (Rebound) (ms)'
     )
     add_panel_label(ax_rec, 'C', x=-0.18, y=1.04)
 
@@ -284,14 +284,14 @@ def main():
     # --- PANEL D: PSR across SSD ---
     ax_ssd_psr = fig.add_subplot(gs_bot[0, 0])
     plot_ssd_panel(
-        ax_ssd_psr, 'psr', r'Mean $\Delta$RT (PSR) (ms)', 'D',
+        ax_ssd_psr, 'psr', r'$\Delta$RT (PSR) (ms)', 'D',
         show_right_label=False
     )
 
-    # --- PANEL E: Recovery across SSD ---
+    # --- PANEL E: Rebound across SSD ---
     ax_ssd_rec = fig.add_subplot(gs_bot[0, 1])
     plot_ssd_panel(
-        ax_ssd_rec, 'recovery', r'Mean $\Delta$RT (Recovery) (ms)', 'E',
+        ax_ssd_rec, 'rebound', r'$\Delta$RT (Rebound) (ms)', 'E',
         show_right_label=True
     )
 
