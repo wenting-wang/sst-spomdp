@@ -13,7 +13,7 @@ SAVE_PDF = False
 INCLUDE_ALL_STOP = False  # Set to False for a cleaner 2-condition comparison (SS vs SE)
 SSD_MIN = 50
 SSD_MAX = 750
-MIN_SUBJ_PER_SSD = 20    # Exclude ultra-sparse extreme SSD bins from line plots
+MIN_SUBJ_PER_SSD = 20     # Exclude ultra-sparse extreme SSD bins from line plots
 RIGHT_AXIS_COLOR = '#999999'
 
 
@@ -72,8 +72,8 @@ def main():
     # Filter outlier RTs (> 1000 ms)
     df.loc[df['rt'] > 1000, 'rt'] = np.nan
 
-    # Keep local window around Stop trial and valid SSD range (50-750 ms)
-    df_local = df[df['go_position'].isin([-1, 0, 1, 2])].copy()
+    # Keep local window around Stop trial (-1, 0, 1, 2, 3) and valid SSD range (50-750 ms)
+    df_local = df[df['go_position'].isin([-1, 0, 1, 2, 3])].copy()
     df_local = df_local.dropna(subset=['stop_acc', 'stop_ssd'])
     df_local = df_local[df_local['stop_ssd'].between(SSD_MIN, SSD_MAX)]
 
@@ -93,7 +93,7 @@ def main():
         hue_order = ['Stop Success', 'Stop Error']
         x_tick_labels = ['Stop\nSuccess', 'Stop\nError']
 
-    # --- A. SUBJECT-LEVEL LOCAL TRAJECTORY (pos = -1, 0, 1, 2) ---
+    # --- A. SUBJECT-LEVEL LOCAL TRAJECTORY (pos = -1, 0, 1, 2, 3) ---
     subj_traj = (
         df_local_comb.dropna(subset=['rt'])
         .groupby(['subject_id', 'stop_outcome', 'go_position'])['rt']
@@ -101,7 +101,8 @@ def main():
         .reset_index()
     )
 
-    # --- B & C. CALCULATE PSR AND Rebound PER RUN ---
+    # --- B & C. CALCULATE PSR AND REBOUND PER RUN ---
+    # Only require [-1, 1, 2] so runs of length 2 are not dropped from PSR/Rebound metrics
     df_go = df_local[df_local['go_position'].isin([-1, 1, 2])].dropna(subset=['rt'])
     pivot_df = df_go.pivot_table(
         index=['subject_id', 'block', 'run_index', 'stop_acc', 'stop_ssd', 'stop_outcome'],
@@ -115,7 +116,7 @@ def main():
 
     pivot_df = pivot_df.dropna(subset=[-1, 1, 2]).copy()
     pivot_df['psr'] = pivot_df[1] - pivot_df[-1]       # Post-Stop Response: RT(1) - RT(-1)
-    pivot_df['rebound'] = pivot_df[2] - pivot_df[1]   # Reactive Rebound: RT(2) - RT(1)
+    pivot_df['rebound'] = pivot_df[2] - pivot_df[1]    # Reactive Rebound: RT(2) - RT(1)
 
     if INCLUDE_ALL_STOP:
         pivot_all = pivot_df.copy()
@@ -169,7 +170,7 @@ def main():
 
     fig = plt.figure(figsize=(10.5, 6.8))
     gs_outer = fig.add_gridspec(2, 1, height_ratios=[1.05, 1.0], hspace=0.35)
-    gs_top = gs_outer[0].subgridspec(1, 3, width_ratios=[1.25, 1.0, 1.0], wspace=0.28)
+    gs_top = gs_outer[0].subgridspec(1, 3, width_ratios=[1.45, 1.0, 1.0], wspace=0.28)
     gs_bot = gs_outer[1].subgridspec(1, 2, wspace=0.28)
 
     def add_panel_label(ax, label, x=-0.14, y=1.04):
@@ -178,7 +179,7 @@ def main():
             fontsize=13, fontweight='bold', va='bottom', ha='left', color='black'
         )
 
-    # --- PANEL A: Local RT Trajectory (-1 -> 1 -> 2 solid lines, pos=0 standalone Stop Error point) ---
+    # --- PANEL A: Local RT Trajectory (-1 -> 1 -> 2 -> 3 solid lines, pos=0 standalone Stop Error point) ---
     ax_traj = fig.add_subplot(gs_top[0, 0])
     ax_traj.axvline(x=0, color='#888888', linestyle='--', linewidth=1.0, zorder=1, alpha=0.7)
 
@@ -192,7 +193,7 @@ def main():
         sub = traj_stats[traj_stats['stop_outcome'] == outcome].sort_values('go_position')
         color = pal[outcome]
 
-        go_sub = sub[sub['go_position'].isin([-1, 1, 2])]
+        go_sub = sub[sub['go_position'].isin([-1, 1, 2, 3])]
         ax_traj.errorbar(
             go_sub['go_position'], go_sub['mean'], yerr=go_sub['sem'],
             fmt='-o', color=color, markersize=4.5, linewidth=2.0,
@@ -220,10 +221,10 @@ def main():
 
     ax_traj.set_xlabel('Go Trial Position', fontsize=9.5)
     ax_traj.set_ylabel('Mean RT (ms)', fontsize=9.5)
-    ax_traj.set_xticks([-1, 0, 1, 2])
-    ax_traj.set_xticklabels(['Pre-Stop\nGo (-1)', 'Stop\n(0)', 'Post-Stop\nGo (1)', 'Go\n(2)'])
-    ax_traj.tick_params(axis='both', labelsize=8.5)
-    ax_traj.set_xlim(-1.35, 2.35)
+    ax_traj.set_xticks([-1, 0, 1, 2, 3])
+    ax_traj.set_xticklabels(['Pre-Stop\nGo (-1)', 'Stop\n(0)', 'Post-Stop\nGo (1)', 'Go\n(2)', 'Go\n(3)'])
+    ax_traj.tick_params(axis='both', labelsize=8.2)
+    ax_traj.set_xlim(-1.35, 3.35)
     ax_traj.spines['top'].set_visible(False)
     ax_traj.spines['right'].set_visible(False)
     ax_traj.legend(
@@ -284,14 +285,14 @@ def main():
     # --- PANEL D: PSR across SSD ---
     ax_ssd_psr = fig.add_subplot(gs_bot[0, 0])
     plot_ssd_panel(
-        ax_ssd_psr, 'psr', r'$\Delta$RT (PSR) (ms)', 'D',
+        ax_ssd_psr, 'psr', r'Mean $\Delta$RT (PSR) (ms)', 'D',
         show_right_label=False
     )
 
     # --- PANEL E: Rebound across SSD ---
     ax_ssd_rec = fig.add_subplot(gs_bot[0, 1])
     plot_ssd_panel(
-        ax_ssd_rec, 'rebound', r'$\Delta$RT (Rebound) (ms)', 'E',
+        ax_ssd_rec, 'rebound', r'Mean $\Delta$RT (Rebound) (ms)', 'E',
         show_right_label=True
     )
 
